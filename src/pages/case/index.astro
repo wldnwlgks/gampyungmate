@@ -1,6 +1,13 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
+
+const CMP_DOCS: [key: string, label: string, hint: string][] = [
+  ['registry', '등기부(등기사항전부증명서)', '인터넷등기소 PDF 또는 복사한 내용'],
+  ['land', '토지대장', '정부24 PDF 또는 복사한 내용'],
+  ['building', '건축물대장', '정부24·세움터 PDF 또는 복사한 내용'],
+  ['landuse', '토지이용계획확인서', '토지이음 PDF 또는 복사한 내용'],
+];
 ---
 
 <Base title="건 정보·첨부·내 양식" description="붙여넣기로 건 정보를 채우고, 첨부 서류를 모으고, 사무소 양식을 자동으로 채웁니다.">
@@ -63,11 +70,35 @@ import PageHead from '../../components/PageHead.astro';
       <div class="out" id="tp-msg" hidden></div>
       <p class="note">한글 HWP 파일은 구조상 읽을 수 없어, 한글에서 '다른 이름으로 저장 → HWPX'로 바꿔 올려야 합니다. 한 문단 안에 {`{{필드}}`}가 있으면 그 문단은 첫 글자 서식으로 통일될 수 있으니, 필드는 되도록 표 칸이나 따로 된 줄에 두세요. 사무소 양식이 아직 없다면 <a href="../forms/" style="color:var(--accent)">참고용 기본 양식·체크리스트</a>를 먼저 보세요. 양식 파일은 이 브라우저에만 저장됩니다.</p>
     </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>5. 공부 대조 <span class="sample">AI 없음, 규칙 기반</span></h3>
+      <p class="lead" style="margin-top:-6px">등기부·토지대장·건축물대장·토지이용계획확인서를 올리거나 붙여넣으면 소재지·지번·지목·면적·소유자 등을 서로 대조해 다른 칸을 보여 줍니다. 이 브라우저 안에서만 처리하고 서버로 보내지 않습니다. 결과는 바로 반영되지 않으니, 확인 후 위 "건 정보 확인" 칸에 직접 옮기세요.</p>
+      <div class="panel" id="cmp-inputs">
+        {CMP_DOCS.map(([key, label, hint]) => (
+          <div class="card">
+            <h3 style="font-size:.95rem">{label}</h3>
+            <label class="f">PDF 업로드<div class="inp"><input type="file" data-cmp-file={key} accept="application/pdf" /></div></label>
+            <label class="f span2" style="display:block;margin-top:8px">또는 내용 붙여넣기({hint})<textarea data-cmp-text={key} class="cs-area" rows="4"></textarea></label>
+          </div>
+        ))}
+      </div>
+      <div class="btns"><button type="button" class="pri" id="cmp-run">대조하기</button></div>
+      <div id="cmp-result" hidden style="margin-top:12px">
+        <div class="tbl">
+          <table class="ref">
+            <thead><tr><th>항목</th><th>서류별 값</th></tr></thead>
+            <tbody id="cmp-rows"></tbody>
+          </table>
+        </div>
+        <p class="note" id="cmp-summary"></p>
+      </div>
+    </div>
   </section>
 </Base>
 
 <script>
-  import { $ } from '../../lib/ui';
+  import { $, $$ } from '../../lib/ui';
   import { toast, copyText } from '../../lib/ui';
   import { num } from '../../lib/format';
   import { kor } from '../../lib/korean-number';
@@ -78,6 +109,8 @@ import PageHead from '../../components/PageHead.astro';
   import { getTracker, saveTracker, getCurrentCaseId, setCurrentCaseId, newCase, caseLabel, type CaseRecord } from '../../lib/case-store';
   import { addImageFiles } from '../../lib/photo-pipeline';
   import { buildTokenMap, availableTokens } from '../../lib/template-tokens';
+  import { extractPdfText } from '../../lib/pdf-text';
+  import { parseDocumentText, compareDocuments, DOC_TYPE_LABELS, FIELD_LABELS, type DocType, type ParsedDocument } from '../../lib/parse/document-compare';
 
   function esc(s: unknown): string {
     return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
@@ -544,4 +577,54 @@ import PageHead from '../../components/PageHead.astro';
   drawCaseForm();
   drawAtt();
   drawTpls();
+
+  /* ---------- 5. 공부 대조 (AI_IDEAS ★1, 규칙 기반) ---------- */
+  const CMP_KEY_TO_TYPE: Record<string, DocType> = { registry: '등기부', land: '토지대장', building: '건축물대장', landuse: '토지이용계획' };
+
+  $$('[data-cmp-file]').forEach((el) => {
+    el.addEventListener('change', async (e) => {
+      const input = e.target as HTMLInputElement;
+      const key = input.getAttribute('data-cmp-file') || '';
+      const file = input.files?.[0];
+      if (!file) return;
+      if (!(await getPdfJs())) {
+        toast('PDF 도구를 불러오지 못했습니다');
+        return;
+      }
+      toast('PDF 글자를 읽는 중…');
+      try {
+        const text = await extractPdfText(file);
+        const ta = document.querySelector(`[data-cmp-text="${key}"]`) as HTMLTextAreaElement | null;
+        if (ta) ta.value = text;
+        if (!text.trim()) toast('글자를 찾지 못했습니다. 스캔본이면 복사해서 붙여넣어 주세요.');
+      } catch {
+        toast('PDF를 읽지 못했습니다. 복사해서 붙여넣어 주세요.');
+      }
+    });
+  });
+
+  $('#cmp-run')?.addEventListener('click', () => {
+    const docs: ParsedDocument[] = [];
+    $$('[data-cmp-text]').forEach((el) => {
+      const key = el.getAttribute('data-cmp-text') || '';
+      const type = CMP_KEY_TO_TYPE[key];
+      const text = (el as HTMLTextAreaElement).value;
+      if (type && text.trim()) docs.push(parseDocumentText(type, text));
+    });
+    if (docs.length < 2) {
+      toast('대조하려면 서류를 2개 이상 올리거나 붙여넣으세요');
+      return;
+    }
+    const mismatches = compareDocuments(docs);
+    ($('#cmp-result') as HTMLElement).hidden = false;
+    ($('#cmp-rows') as HTMLElement).innerHTML = mismatches.length
+      ? mismatches
+          .map(
+            (m) =>
+              `<tr><td>${esc(FIELD_LABELS[m.field])}</td><td>${m.values.map((v) => `<span class="tag" style="color:var(--stamp)">${esc(DOC_TYPE_LABELS[v.type])}: ${esc(v.value)}</span>`).join(' ')}</td></tr>`
+          )
+          .join('')
+      : '<tr><td colspan="2" class="tag">대조한 항목에서 다른 값을 찾지 못했습니다.</td></tr>';
+    ($('#cmp-summary') as HTMLElement).textContent = `${docs.map((d) => DOC_TYPE_LABELS[d.type]).join(', ')} ${docs.length}건을 대조했습니다. 규칙으로 찾은 결과이니 원문과 꼭 대조하세요. 다른 칸은 위 "건 정보 확인"에 직접 반영하세요.`;
+  });
 </script>
