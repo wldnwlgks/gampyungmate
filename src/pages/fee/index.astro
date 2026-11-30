@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
+import ResultDisclaimer from '../../components/ResultDisclaimer.astro';
 ---
 
 <Base title="수수료 견적" description="감정평가액 구간별 요율로 기준 수수료를 구하고, 조정률과 실비(과세·면세), 부가세를 더해 견적 금액을 만듭니다.">
@@ -44,6 +45,7 @@ import PageHead from '../../components/PageHead.astro';
         <div class="formula" id="fe-formula"></div>
         <div class="btns"><button type="button" class="pri" id="fe-send">세금계산서에 금액 넣기</button><button type="button" id="fe-copy">견적 문구 복사</button></div>
         <p class="note">조정률 범위, 실비 인정 항목, 특수 물건 할증은 고시와 계약 조건을 따르세요. 면세 실비는 부가세 계산에서 빠지고 합계에만 더해집니다.</p>
+        <ResultDisclaimer />
       </div>
     </div>
   </section>
@@ -51,7 +53,7 @@ import PageHead from '../../components/PageHead.astro';
 
 <script>
   import { $, $$ } from '../../lib/ui';
-  import { toast, copyText } from '../../lib/ui';
+  import { toast, copyText, guardedClick } from '../../lib/ui';
   import { num, won } from '../../lib/format';
   import { calcFeeQuote, feeOf, krBig, DEF_TIERS, FEE_MIN, FEE_SCHEDULE, type FeeTier, type ExpenseItem } from '../../lib/calc/fee';
   import { formatBasisLine } from '../../lib/legal-basis';
@@ -110,7 +112,7 @@ import PageHead from '../../components/PageHead.astro';
           .join('')
       : '<tr><td colspan="4" class="tag">실비가 없으면 비워 두세요.</td></tr>';
   }
-  $('#fe-exp-add')?.addEventListener('click', () => {
+  guardedClick($('#fe-exp-add') as HTMLButtonElement, () => {
     expenses.push({ name: '', amount: 0, taxable: true });
     saveExpenses();
     drawExpenses();

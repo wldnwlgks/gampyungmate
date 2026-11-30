@@ -99,7 +99,7 @@ const CMP_DOCS: [key: string, label: string, hint: string][] = [
 
 <script>
   import { $, $$ } from '../../lib/ui';
-  import { toast, copyText } from '../../lib/ui';
+  import { toast, copyText, guardedClick } from '../../lib/ui';
   import { num } from '../../lib/format';
   import { kor } from '../../lib/korean-number';
   import { idb } from '../../store/idb';
@@ -194,14 +194,26 @@ const CMP_DOCS: [key: string, label: string, hint: string][] = [
       ? `${src}: ${done.length}칸을 채웠습니다 (${done.join(', ')}). 틀린 곳은 오른쪽에서 고치세요.`
       : `${src}: 새로 채울 칸을 찾지 못했습니다.${over ? '' : ' 이미 적힌 칸은 그대로 둡니다. 덮어쓰려면 체크하세요.'}`;
   }
-  $('#cs-parse')?.addEventListener('click', () => {
-    const t = ($('#cs-paste') as HTMLTextAreaElement).value;
-    if (!t.trim()) {
-      toast('먼저 내용을 붙여넣으세요');
-      return;
+  guardedClick(
+    $('#cs-parse') as HTMLButtonElement,
+    () => {
+      const t = ($('#cs-paste') as HTMLTextAreaElement).value;
+      if (!t.trim()) {
+        toast('먼저 내용을 붙여넣으세요');
+        return;
+      }
+      fillCase(parseText(t) as Record<string, string>, '자동 추출');
+    },
+    {
+      dedupeKey: () => {
+        const t = ($('#cs-paste') as HTMLTextAreaElement)?.value || '';
+        if (!t.trim()) return null;
+        const over = ($('#cs-over') as HTMLInputElement)?.checked ? '1' : '0';
+        return over + ':' + t;
+      },
+      dedupeMessage: '같은 내용을 이미 추출했습니다. 내용을 바꾼 뒤 다시 누르세요.',
     }
-    fillCase(parseText(t) as Record<string, string>, '자동 추출');
-  });
+  );
 
   /* ---------- 3. 첨부 자료함 ---------- */
   const ATAGS = ['등기사항증명서', '토지대장', '건축물대장', '토지이용계획', '지적도', '도면', '임대차자료', '사진', '탁상감정', '평가서', '기타'];
@@ -327,7 +339,7 @@ const CMP_DOCS: [key: string, label: string, hint: string][] = [
       }
     }
   });
-  $('#at-zip')?.addEventListener('click', async () => {
+  guardedClick($('#at-zip') as HTMLButtonElement, async () => {
     if (!atts.length) {
       toast('첨부한 자료가 없습니다');
       return;
@@ -528,7 +540,7 @@ const CMP_DOCS: [key: string, label: string, hint: string][] = [
     }
   });
   $('#tp-tokens')?.addEventListener('click', () => copyText(availableTokens().map((t) => `{{${t}}}`).join('\n')));
-  $('#tp-sample')?.addEventListener('click', async () => {
+  guardedClick($('#tp-sample') as HTMLButtonElement, async () => {
     if (!(await getJSZip())) {
       toast('도구를 불러오지 못했습니다');
       return;

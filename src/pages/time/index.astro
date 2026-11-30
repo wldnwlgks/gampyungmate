@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
+import ResultDisclaimer from '../../components/ResultDisclaimer.astro';
 ---
 
 <Base title="시점수정(지가변동률)" description="기간을 넣으면 월별 행이 만들어지고, 지가변동률을 일할 적용해 시점수정치를 계산합니다.">
@@ -31,6 +32,7 @@ import PageHead from '../../components/PageHead.astro';
         </div>
         <div class="formula" id="t-formula"></div>
         <div class="btns"><button type="button" class="pri" id="t-send">공시지가기준법에 적용</button><button type="button" id="t-clear">변동률 비우기</button></div>
+        <ResultDisclaimer />
       </div>
     </div>
   </section>

@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
+import ResultDisclaimer from '../../components/ResultDisclaimer.astro';
 ---
 
 <Base title="감정평가명세표" description="물건별 공부·사정 면적과 단가로 금액과 합계, 한글 금액을 계산합니다.">
@@ -47,6 +48,7 @@ import PageHead from '../../components/PageHead.astro';
       <div class="card">
         <h3>점검</h3>
         <div class="res" id="sh-check"></div>
+        <ResultDisclaimer />
       </div>
     </div>
   </section>
@@ -54,7 +56,7 @@ import PageHead from '../../components/PageHead.astro';
 
 <script>
   import { $ } from '../../lib/ui';
-  import { toast, copyText } from '../../lib/ui';
+  import { toast, copyText, guardedClick } from '../../lib/ui';
   import { num, fmt, won, csvOf } from '../../lib/format';
   import { todayStr } from '../../lib/date';
   import { korWon } from '../../lib/korean-number';
@@ -146,7 +148,7 @@ import PageHead from '../../components/PageHead.astro';
       }, 2500);
     }
   });
-  $('#sh-add')?.addEventListener('click', () => {
+  guardedClick($('#sh-add') as HTMLButtonElement, () => {
     sh.push(['토지', '', '', '', '', '', '', '', '', '', '']);
     saveSh();
     drawSheet();
@@ -182,7 +184,7 @@ import PageHead from '../../components/PageHead.astro';
       .concat([['', '합계', '', '', '', '', '', '', '', '', Math.round(shTotals.total), '']]);
   }
   $('#sh-copy')?.addEventListener('click', () => copyText([SHH, ...shRows()].map((r) => r.join('\t')).join('\n')));
-  $('#sh-csv')?.addEventListener('click', async () => {
+  guardedClick($('#sh-csv') as HTMLButtonElement, async () => {
     const mod = await import('../../store/download');
     mod.saveFile(`감정평가명세표_${todayStr()}.csv`, csvOf([SHH, ...shRows()]));
   });
@@ -230,7 +232,7 @@ import PageHead from '../../components/PageHead.astro';
     const html = e.clipboardData?.getData('text/html') || null;
     handlePasteText(text, html);
   });
-  $('#sh-preview-add')?.addEventListener('click', () => {
+  guardedClick($('#sh-preview-add') as HTMLButtonElement, () => {
     const unitOverride = num(($('#sh-preview-unit') as HTMLInputElement).value);
     pastePreview.forEach((r) => {
       const unitPrice = isFinite(unitOverride) ? unitOverride : r.unitPrice;

@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
+import ResultDisclaimer from '../../components/ResultDisclaimer.astro';
 ---
 
 <Base title="수익환원법" description="보증금·월 임대료로 순수익을 구하고 환원율로 나눠 수익가액을 계산합니다.">
@@ -31,6 +32,7 @@ import PageHead from '../../components/PageHead.astro';
         </div>
         <div class="formula" id="i-formula"></div>
         <p class="note">공실률은 임대료와 보증금 운용수익 모두에 적용했습니다. 법인 기준이 다르면 알려주세요.</p>
+        <ResultDisclaimer />
       </div>
     </div>
   </section>

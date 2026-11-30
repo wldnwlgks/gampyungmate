@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
+import ResultDisclaimer from '../../components/ResultDisclaimer.astro';
 ---
 
 <Base title="건폐율·용적률·연면적" description="층별 바닥면적으로 연면적과 건폐율·용적률을 계산합니다.">
@@ -31,13 +32,14 @@ import PageHead from '../../components/PageHead.astro';
           <div class="row"><span class="k">잔여 연면적</span><span class="v" id="r-rest">–</span></div>
         </div>
         <p class="note">법정 상한은 용도지역과 지자체 조례에 따라 다릅니다. 토지이용계획확인서와 해당 조례로 확인하세요.</p>
+        <ResultDisclaimer />
       </div>
     </div>
   </section>
 </Base>
 
 <script>
-  import { $ } from '../../lib/ui';
+  import { $, guardedClick } from '../../lib/ui';
   import { num, fmt } from '../../lib/format';
   import { calcRatio, type Floor } from '../../lib/calc/ratio';
   import { store } from '../../store/local';
@@ -93,7 +95,7 @@ import PageHead from '../../components/PageHead.astro';
       drawFloors();
     }
   });
-  $('#r-add')?.addEventListener('click', () => {
+  guardedClick($('#r-add') as HTMLButtonElement, () => {
     floors.push({ name: floors.filter((f) => f.includedInFar).length + 1 + '층', area: 0, includedInFar: true });
     drawFloors();
   });

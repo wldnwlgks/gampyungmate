@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
+import ResultDisclaimer from '../../components/ResultDisclaimer.astro';
 ---
 
 <Base title="탁상감정·담보검토" description="최초 근저당 설정일 당시 시행령으로 방공제를 계산하고, LTV·선순위 채권을 반영해 대출 가능 금액을 검토합니다.">
@@ -43,6 +44,7 @@ import PageHead from '../../components/PageHead.astro';
         <div class="res" id="dk-warn" style="margin-top:8px"></div>
         <div class="btns"><button type="button" class="pri" id="dk-copy">검토 의견 복사</button></div>
         <p class="note">LTV, 방공제 적용 방식(방 수 기준인지 실제 보증금 기준인지), 공제 건수는 금융기관마다 다릅니다. 의뢰 기관의 기준을 먼저 확인하세요. 탁상감정은 현장조사 전 약식 검토로, 정식 감정평가 결과에 따라 달라질 수 있습니다.</p>
+        <ResultDisclaimer />
       </div>
     </div>
 
@@ -88,7 +90,7 @@ import PageHead from '../../components/PageHead.astro';
 
 <script>
   import { $ } from '../../lib/ui';
-  import { toast, copyText } from '../../lib/ui';
+  import { toast, copyText, guardedClick } from '../../lib/ui';
   import { num, won, fmt } from '../../lib/format';
   import { todayStr } from '../../lib/date';
   import { calcDesk, latestPriorityRepayTable, priorityRepayLookup, type PropertyKind, type PriorityRepayTable } from '../../lib/calc/desk';
@@ -250,13 +252,17 @@ import PageHead from '../../components/PageHead.astro';
     }
   });
 
-  $('#dk-reg-apply')?.addEventListener('click', () => {
-    if (!regAnalysis || !regAnalysis.firstMortgageDate) return;
-    ($('#dk-lien') as HTMLInputElement).value = regAnalysis.priorLienTotal.toLocaleString('ko-KR');
-    ($('#dk-mdate') as HTMLInputElement).value = regAnalysis.firstMortgageDate;
-    dkRules(true);
-    toast('탁상감정에 반영했습니다. 원문과 다시 한번 대조하세요.');
-  });
+  guardedClick(
+    $('#dk-reg-apply') as HTMLButtonElement,
+    () => {
+      if (!regAnalysis || !regAnalysis.firstMortgageDate) return;
+      ($('#dk-lien') as HTMLInputElement).value = regAnalysis.priorLienTotal.toLocaleString('ko-KR');
+      ($('#dk-mdate') as HTMLInputElement).value = regAnalysis.firstMortgageDate;
+      dkRules(true);
+      toast('탁상감정에 반영했습니다. 원문과 다시 한번 대조하세요.');
+    },
+    { dedupeKey: () => (regAnalysis && regAnalysis.firstMortgageDate ? `${regAnalysis.priorLienTotal}-${regAnalysis.firstMortgageDate}` : null) }
+  );
 
   /* ---------- 임대차 현황 → 소액임차인 판정 (AI_IDEAS ★2, 규칙 기반) ---------- */
   let tenantResult: TenantPriorityResult | null = null;
@@ -284,11 +290,15 @@ import PageHead from '../../components/PageHead.astro';
     ($('#dk-lease-summary') as HTMLElement).textContent = `소액임차인 ${tenantResult.qualifyingCount}명, 확인 필요 ${tenantResult.needsCheckCount}명, 인정 금액 합계 ${tenantResult.totalRecognized.toLocaleString('ko-KR')}원. 전입일·확정일자는 원문과 대조하세요.`;
   });
 
-  $('#dk-lease-apply')?.addEventListener('click', () => {
-    if (!tenantResult) return;
-    ($('#dk-rooms') as HTMLInputElement).value = '0';
-    ($('#dk-dep') as HTMLInputElement).value = tenantResult.totalRecognized.toLocaleString('ko-KR');
-    calc();
-    toast('탁상감정 방공제 칸에 반영했습니다. 확인 필요로 표시된 임차인은 직접 확인하세요.');
-  });
+  guardedClick(
+    $('#dk-lease-apply') as HTMLButtonElement,
+    () => {
+      if (!tenantResult) return;
+      ($('#dk-rooms') as HTMLInputElement).value = '0';
+      ($('#dk-dep') as HTMLInputElement).value = tenantResult.totalRecognized.toLocaleString('ko-KR');
+      calc();
+      toast('탁상감정 방공제 칸에 반영했습니다. 확인 필요로 표시된 임차인은 직접 확인하세요.');
+    },
+    { dedupeKey: () => (tenantResult ? String(tenantResult.totalRecognized) : null) }
+  );
 </script>

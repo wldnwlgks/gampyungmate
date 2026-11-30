@@ -28,7 +28,7 @@ import PageHead from '../../components/PageHead.astro';
 
 <script>
   import { $ } from '../../lib/ui';
-  import { copyText } from '../../lib/ui';
+  import { copyText, guardedClick } from '../../lib/ui';
   import { csvOf } from '../../lib/format';
   import { todayStr, ymd, krDate } from '../../lib/date';
   import { STAGES, ddayOf, regDd, trkCalc, type RegStatus } from '../../lib/calc/tracker';
@@ -138,7 +138,7 @@ import PageHead from '../../components/PageHead.astro';
       }, 2500);
     }
   });
-  $('#trk-add')?.addEventListener('click', () => {
+  guardedClick($('#trk-add') as HTMLButtonElement, () => {
     trk.unshift({ id: 'c' + Math.random().toString(36).slice(2, 9), d: today, o: '', p: '', w: '', st: '접수', due: '', amt: '', iv: false, pd: false });
     saveTracker(trk);
     ($('#trk-filter') as HTMLSelectElement).value = '';
@@ -151,7 +151,7 @@ import PageHead from '../../components/PageHead.astro';
   const TRKH = ['접수일', '의뢰인', '물건·소재지', '목적', '담당', '단계', '납기', '공급가액', '계산서', '입금', '발급일', '정보체계 등록'];
   const trkRow = (r: CaseRecord) => [r.d, r.c, r.o, r.p, r.w, r.st, r.due, r.amt, r.iv ? '발행' : '', r.pd ? '입금' : '', r.iss || '', r.reg || '대상 아님'];
   $('#trk-copy')?.addEventListener('click', () => copyText([TRKH, ...trk.map(trkRow)].map((r) => r.join('\t')).join('\n')));
-  $('#trk-csv')?.addEventListener('click', async () => {
+  guardedClick($('#trk-csv') as HTMLButtonElement, async () => {
     const mod = await import('../../store/download');
     mod.saveFile(`진행관리표_${today}.csv`, csvOf([TRKH, ...trk.map(trkRow)]));
   });

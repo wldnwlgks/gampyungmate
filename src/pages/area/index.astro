@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
+import ResultDisclaimer from '../../components/ResultDisclaimer.astro';
 
 const refs: [number, string][] = [
   [33, '10평형대 소형'],
@@ -54,6 +55,7 @@ const PY = 400 / 121;
         <div class="res" style="margin-top:14px">
           <div class="row big"><span class="k">입력 면적 × ㎡당 단가</span><span class="v" id="a-total">–</span></div>
         </div>
+        <ResultDisclaimer />
       </div>
     </div>
   </section>

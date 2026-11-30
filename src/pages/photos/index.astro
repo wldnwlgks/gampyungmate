@@ -33,7 +33,7 @@ import PageHead from '../../components/PageHead.astro';
 
 <script>
   import { $ } from '../../lib/ui';
-  import { toast } from '../../lib/ui';
+  import { toast, guardedClick } from '../../lib/ui';
   import { store } from '../../store/local';
   import { idb } from '../../store/idb';
   import { getJsPdf } from '../../lib/lazy-libs';
@@ -428,7 +428,7 @@ import PageHead from '../../components/PageHead.astro';
     });
     ($('#ph-count') as HTMLElement).textContent = `사진 ${photos.length}장 · ${n}쪽`;
   }
-  $('#ph-pdf')?.addEventListener('click', async () => {
+  guardedClick($('#ph-pdf') as HTMLButtonElement, async () => {
     if (!photos.length) {
       toast('사진을 먼저 추가하세요');
       return;

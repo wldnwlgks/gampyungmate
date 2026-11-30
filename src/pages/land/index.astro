@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
+import ResultDisclaimer from '../../components/ResultDisclaimer.astro';
 ---
 
 <Base title="공시지가기준법" description="비교표준지 공시지가 × 시점수정 × 지역요인 × 개별요인 × 그 밖의 요인으로 단가와 평가액을 계산합니다.">
@@ -42,6 +43,7 @@ import PageHead from '../../components/PageHead.astro';
         </div>
         <div class="formula" id="l-formula"></div>
         <p class="note">끝수 처리 방식은 법인과 평가 목적마다 다를 수 있어 선택할 수 있게 두었습니다.</p>
+        <ResultDisclaimer />
       </div>
     </div>
   </section>

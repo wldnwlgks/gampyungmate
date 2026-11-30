@@ -41,7 +41,7 @@ import PageHead from '../../components/PageHead.astro';
 
 <script>
   import { $ } from '../../lib/ui';
-  import { toast } from '../../lib/ui';
+  import { toast, guardedClick } from '../../lib/ui';
   import { idb } from '../../store/idb';
   import { gmKeys } from '../../store/local';
   import { buildBackup, restoreBackup, RestoreError } from '../../store/backup';
@@ -58,7 +58,7 @@ import PageHead from '../../components/PageHead.astro';
     ($('#ab-usage') as HTMLElement).innerHTML = `<div class="row"><span class="k">관리표</span><span class="v">${trk.length}건</span></div><div class="row"><span class="k">사진대지 사진</span><span class="v">${photos.length}장 (${(bytes / 1048576).toFixed(1)}MB)</span></div><div class="row"><span class="k">명세표</span><span class="v">${sheet.length}행</span></div><div class="row"><span class="k">첨부 자료 (모든 건)</span><span class="v">${atts.length}개</span></div><div class="row"><span class="k">내 양식</span><span class="v">${tpls.length}개</span></div><div class="row"><span class="k">저장된 설정·양식</span><span class="v">${gmKeys().length}개</span></div><div class="row"><span class="k">마지막 백업</span><span class="v">${lastBackupAt || '백업한 적 없음'}</span></div>`;
   }
 
-  $('#ab-backup')?.addEventListener('click', async () => {
+  guardedClick($('#ab-backup') as HTMLButtonElement, async () => {
     const includePhotos = ($('#ab-ph') as HTMLInputElement).checked;
     const data = await buildBackup(includePhotos);
     const { saveFile } = await import('../../store/download');

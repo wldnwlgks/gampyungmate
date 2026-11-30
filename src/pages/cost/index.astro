@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
+import ResultDisclaimer from '../../components/ResultDisclaimer.astro';
 ---
 
 <Base title="원가법(감가수정)" description="재조달원가에서 정액법 또는 정률법으로 감가수정해 건물 적산가액을 계산합니다.">
@@ -29,6 +30,7 @@ import PageHead from '../../components/PageHead.astro';
           <div class="row"><span class="k">㎡당 적산단가</span><span class="v" id="c-u">–</span></div>
         </div>
         <div class="formula" id="c-formula"></div>
+        <ResultDisclaimer />
       </div>
     </div>
   </section>

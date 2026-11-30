@@ -127,6 +127,9 @@ details.fieldset>*:not(summary),details.tier>*:not(summary){margin-top:12px}
 .result-panel .basis-line{background:var(--surface)}
 @media (min-width:861px){.result-panel{position:sticky;top:24px}}
 
+/* ---------- 계산 결과 공통 면책 문구 (ResultDisclaimer.astro) ---------- */
+.result-disclaimer{font-size:.76rem;color:var(--muted);margin:10px 0 0;padding-top:8px;border-top:1px dashed var(--line)}
+
 /* ---------- 빈 상태 ---------- */
 .empty-state{padding:40px 20px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--radius-md);background:var(--field)}
 .empty-state p{margin:0 0 14px;font-size:.92rem}

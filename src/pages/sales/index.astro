@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
+import ResultDisclaimer from '../../components/ResultDisclaimer.astro';
 
 const CASES = ['A', 'B', 'C'] as const;
 const SCF: [key: string, label: string, values: [string, string, string]][] = [
@@ -67,6 +68,7 @@ const SCF: [key: string, label: string, values: [string, string, string]][] = [
           <div class="row big"><span class="k">조정 가액</span><span class="v" id="sc-fval">–</span></div>
         </div>
         <p class="note">차이가 크면 사례 선정과 보정치를 다시 검토하세요. 가중치는 평가 목적과 자료 신뢰도에 따라 정하는 값으로, 50%는 화면 예시입니다.</p>
+        <ResultDisclaimer />
       </div>
     </div>
   </section>
