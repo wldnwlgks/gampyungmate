@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { judgeTenants } from '../../src/lib/calc/tenant-priority';
+import { judgeTenants, BASIS_NOTE } from '../../src/lib/calc/tenant-priority';
 import type { PriorityRepayTable } from '../../src/lib/calc/desk';
 
 // 2023-02-21 시행 주택 표(src/data/priority-repay.json과 동일한 값)를 가짜로 재구성해 쓴다.
@@ -59,5 +59,11 @@ describe('judgeTenants', () => {
       MORTGAGE_DATE
     );
     expect(r.totalRecognized).toBe(85000000); // A: min(5500만,3000만)=3000만, B: min(5500만,6000만)=5500만
+  });
+
+  it('판정 기준 자체가 확인 전이라는 경고를 항상 함께 돌려준다', () => {
+    const r = judgeTenants([{ tenant: '임차인1', deposit: 30000000, moveInDate: '2019-03-01' }], TABLE, 'seoul', MORTGAGE_DATE);
+    expect(r.basisNote).toBe(BASIS_NOTE);
+    expect(r.basisNote).toContain('판정 기준 확인 필요');
   });
 });

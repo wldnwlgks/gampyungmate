@@ -72,6 +72,7 @@ import PageHead from '../../components/PageHead.astro';
       <textarea id="dk-lease-text" class="cs-area" rows="5" placeholder={'임차인\t호실\t보증금\t전입일\t확정일자\n(예시) 1\t101호\t30,000,000\t2022-03-01\t2022-03-02'}></textarea>
       <div class="btns"><button type="button" class="pri" id="dk-lease-run">판정(미리보기)</button></div>
       <div id="dk-lease-result" hidden style="margin-top:12px">
+        <p class="basis-line" id="dk-lease-basis" style="color:var(--stamp)"></p>
         <div class="tbl">
           <table class="ref">
             <thead><tr><th>임차인·호실</th><th>보증금</th><th>전입일</th><th>판정</th><th>인정 금액</th></tr></thead>
@@ -273,6 +274,7 @@ import PageHead from '../../components/PageHead.astro';
     const regionKey = latestPriorityRepayTable(kind).regions[+($('#dk-reg') as HTMLSelectElement).value]?.key || '';
     tenantResult = judgeTenants(parsed.rows.map((r) => ({ tenant: r.tenant, deposit: r.deposit, moveInDate: r.moveInDate })), table, regionKey, mdate);
     ($('#dk-lease-result') as HTMLElement).hidden = false;
+    ($('#dk-lease-basis') as HTMLElement).textContent = tenantResult.basisNote;
     ($('#dk-lease-rows') as HTMLElement).innerHTML = tenantResult.judgements
       .map((j) => {
         const verdict = j.qualifies === true ? '<span class="dday">소액임차인</span>' : j.qualifies === false ? '<span class="tag">대상 아님</span>' : '<span class="dday soon">확인 필요</span>';
