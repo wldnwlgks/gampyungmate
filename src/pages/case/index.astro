@@ -62,15 +62,14 @@ import Base from '../../layouts/Base.astro';
   import { $ } from '../../lib/ui';
   import { toast, copyText } from '../../lib/ui';
   import { num } from '../../lib/format';
-  import { krDate, todayStr } from '../../lib/date';
   import { kor } from '../../lib/korean-number';
   import { idb } from '../../store/idb';
   import { getJSZip, getPdfJs } from '../../lib/lazy-libs';
   import { parseText } from '../../lib/parse/case-text';
   import { CASE_FIELDS, MONEY_FIELDS } from '../../lib/case-fields';
-  import { getTracker, saveTracker, getCurrentCaseId, setCurrentCaseId, newCase, caseLabel, caseAddress, type CaseRecord } from '../../lib/case-store';
+  import { getTracker, saveTracker, getCurrentCaseId, setCurrentCaseId, newCase, caseLabel, type CaseRecord } from '../../lib/case-store';
   import { addImageFiles } from '../../lib/photo-pipeline';
-  import { PY } from '../../lib/format';
+  import { buildTokenMap, availableTokens } from '../../lib/template-tokens';
 
   function esc(s: unknown): string {
     return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
@@ -378,23 +377,7 @@ import Base from '../../layouts/Base.astro';
     });
   }
   function tokenMap(): Record<string, string> {
-    const r = (curCase() || {}) as any;
-    const m: Record<string, string> = {};
-    CASE_FIELDS.forEach(({ key, token, type }) => {
-      let v = r[key] || '';
-      if (type === 'date' && v) v = krDate(v);
-      if (MONEY_FIELDS.includes(key) && v) v = Math.round(num(v)).toLocaleString('ko-KR');
-      m[token] = v;
-    });
-    const val = num(r.val);
-    const amt = num(r.amt);
-    m['감정평가액한글'] = val > 0 ? `금${kor(val)}원정` : '';
-    m['면적평'] = num(r.ar) > 0 ? (num(r.ar) / PY).toFixed(2) : '';
-    m['부가세'] = amt > 0 ? Math.floor(amt * 0.1).toLocaleString('ko-KR') : '';
-    m['청구합계'] = amt > 0 ? (amt + Math.floor(amt * 0.1)).toLocaleString('ko-KR') : '';
-    m['오늘'] = krDate(todayStr());
-    m['소재지전체'] = caseAddress(r);
-    return m;
+    return buildTokenMap(curCase());
   }
   let tpls: Tpl[] = [];
   async function scanTpl(t: Tpl): Promise<Set<string>> {
@@ -496,9 +479,7 @@ import Base from '../../layouts/Base.astro';
       toast('양식을 읽지 못했습니다. 파일이 손상되었거나 암호가 걸려 있을 수 있습니다');
     }
   });
-  $('#tp-tokens')?.addEventListener('click', () =>
-    copyText(CASE_FIELDS.map((c) => `{{${c.token}}}`).concat(['{{감정평가액한글}}', '{{면적평}}', '{{부가세}}', '{{청구합계}}', '{{소재지전체}}', '{{오늘}}']).join('\n'))
-  );
+  $('#tp-tokens')?.addEventListener('click', () => copyText(availableTokens().map((t) => `{{${t}}}`).join('\n')));
   $('#tp-sample')?.addEventListener('click', async () => {
     if (!(await getJSZip())) {
       toast('도구를 불러오지 못했습니다');

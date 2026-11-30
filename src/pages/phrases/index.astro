@@ -1,0 +1,152 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="내 문구집" description="자주 쓰는 평가의견·안내 문구를 저장해 태그로 찾고, {{필드}}를 자동으로 채워 복사합니다.">
+  <section class="tool on" id="t-phrases">
+    <h2>내 문구집</h2>
+    <p class="lead">기타의견·평가 의견은 법인 표준 문구를 조금씩 바꿔 쓰는 경우가 많습니다. 자주 쓰는 문구를 저장해 두고, {`{{소재지}}`}처럼 자리표시자를 넣으면 작업 중인 건의 정보로 채워서 복사합니다. 이 브라우저에만 저장되고 백업 파일에 포함됩니다.</p>
+    <div class="card" style="margin-bottom:16px">
+      <div class="grid2">
+        <label class="f">검색<div class="inp"><input id="ph2-q" type="search" placeholder="제목·본문·태그로 찾기" aria-label="문구 검색" /></div></label>
+        <label class="f">태그<div class="inp"><select id="ph2-tag"><option value="">전체</option></select></div></label>
+      </div>
+      <div class="btns">
+        <button type="button" class="pri" id="ph2-new">새 문구 추가</button>
+        <button type="button" id="ph2-tokens">쓸 수 있는 {`{{필드}}`} 목록 복사</button>
+      </div>
+    </div>
+
+    <div class="card" id="ph2-editor" hidden style="margin-bottom:16px">
+      <h3 id="ph2-editor-title">새 문구</h3>
+      <div class="grid2">
+        <label class="f">제목<div class="inp"><input id="ph2-e-title" style="font-family:var(--sans)" /></div></label>
+        <label class="f">태그(쉼표로 구분)<div class="inp"><input id="ph2-e-tags" placeholder="예: 담보, 기타의견" style="font-family:var(--sans)" /></div></label>
+      </div>
+      <label class="f" style="margin-top:12px">본문 ({`{{소재지}}`}처럼 자리표시자를 쓸 수 있습니다)<textarea id="ph2-e-body" class="cs-area" rows="6"></textarea></label>
+      <div class="btns"><button type="button" class="pri" id="ph2-e-save">저장</button><button type="button" id="ph2-e-cancel">취소</button></div>
+    </div>
+
+    <div id="ph2-list"></div>
+  </section>
+</Base>
+
+<script>
+  import { $ } from '../../lib/ui';
+  import { toast, copyText } from '../../lib/ui';
+  import { getPhrases, savePhrases, newPhrase } from '../../store/phrases';
+  import { filterPhrases, allTags, type Phrase } from '../../lib/phrase-search';
+  import { buildTokenMap, substituteTokens, availableTokens } from '../../lib/template-tokens';
+  import { getCurrentCase } from '../../lib/case-store';
+
+  function esc(s: unknown): string {
+    return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
+  }
+
+  let phrases = getPhrases();
+  let editingId: string | null = null;
+
+  function drawTagOptions() {
+    const sel = $('#ph2-tag') as HTMLSelectElement;
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">전체</option>' + allTags(phrases).map((t) => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
+    sel.value = cur;
+  }
+
+  function drawList() {
+    const q = ($('#ph2-q') as HTMLInputElement).value;
+    const tag = ($('#ph2-tag') as HTMLSelectElement).value || null;
+    const list = filterPhrases(phrases, q, tag);
+    const box = $('#ph2-list') as HTMLElement;
+    box.innerHTML = list.length
+      ? list
+          .map(
+            (p) => `<div class="snip" data-id="${p.id}">
+        <b>${esc(p.title)} ${p.tags.map((t) => `<span class="tag">#${esc(t)}</span>`).join(' ')}</b>
+        <p style="white-space:pre-wrap">${esc(p.body)}</p>
+        <div class="btns" style="margin-top:0"><button type="button" class="x pri-x" data-act="copy">건 정보 채워서 복사</button><button type="button" class="x" data-act="edit">수정</button><button type="button" class="x" data-act="del">삭제</button></div>
+      </div>`
+          )
+          .join('')
+      : '<p class="note">저장된 문구가 없습니다. "새 문구 추가"로 시작하세요.</p>';
+  }
+
+  $('#ph2-q')?.addEventListener('input', drawList);
+  $('#ph2-tag')?.addEventListener('change', drawList);
+
+  function openEditor(p: Phrase | null) {
+    editingId = p?.id ?? null;
+    ($('#ph2-editor-title') as HTMLElement).textContent = p ? '문구 수정' : '새 문구';
+    ($('#ph2-e-title') as HTMLInputElement).value = p?.title ?? '';
+    ($('#ph2-e-tags') as HTMLInputElement).value = p?.tags.join(', ') ?? '';
+    ($('#ph2-e-body') as HTMLTextAreaElement).value = p?.body ?? '';
+    ($('#ph2-editor') as HTMLElement).hidden = false;
+    ($('#ph2-e-title') as HTMLInputElement).focus();
+  }
+  function closeEditor() {
+    ($('#ph2-editor') as HTMLElement).hidden = true;
+    editingId = null;
+  }
+  $('#ph2-new')?.addEventListener('click', () => openEditor(null));
+  $('#ph2-e-cancel')?.addEventListener('click', closeEditor);
+  $('#ph2-e-save')?.addEventListener('click', () => {
+    const title = ($('#ph2-e-title') as HTMLInputElement).value.trim();
+    if (!title) {
+      toast('제목을 입력하세요');
+      return;
+    }
+    const tags = ($('#ph2-e-tags') as HTMLInputElement).value.split(',').map((t) => t.trim()).filter(Boolean);
+    const body = ($('#ph2-e-body') as HTMLTextAreaElement).value;
+    if (editingId) {
+      const p = phrases.find((x) => x.id === editingId);
+      if (p) {
+        p.title = title;
+        p.tags = tags;
+        p.body = body;
+      }
+    } else {
+      phrases.push(newPhrase(title, tags, body));
+    }
+    savePhrases(phrases);
+    drawTagOptions();
+    drawList();
+    closeEditor();
+    toast('저장했습니다');
+  });
+
+  ($('#ph2-list') as HTMLElement).addEventListener('click', (e) => {
+    const target = e.target as HTMLElement;
+    const act = target.getAttribute('data-act');
+    if (!act) return;
+    const id = target.closest('[data-id]')?.getAttribute('data-id');
+    const p = phrases.find((x) => x.id === id);
+    if (!p) return;
+    if (act === 'copy') {
+      const map = buildTokenMap(getCurrentCase());
+      copyText(substituteTokens(p.body, map));
+    } else if (act === 'edit') {
+      openEditor(p);
+    } else if (act === 'del') {
+      if (target.dataset.armed) {
+        phrases = phrases.filter((x) => x.id !== id);
+        savePhrases(phrases);
+        drawTagOptions();
+        drawList();
+      } else {
+        target.dataset.armed = '1';
+        target.textContent = '한 번 더';
+        setTimeout(() => {
+          if (target.isConnected) {
+            target.textContent = '삭제';
+            delete target.dataset.armed;
+          }
+        }, 2500);
+      }
+    }
+  });
+
+  $('#ph2-tokens')?.addEventListener('click', () => copyText(availableTokens().map((t) => `{{${t}}}`).join('\n')));
+
+  drawTagOptions();
+  drawList();
+</script>

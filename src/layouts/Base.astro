@@ -72,8 +72,9 @@ const pageTitle = title === siteConfig.siteName ? title : `${title} · ${siteCon
     <a href={`${base}photos/`} data-r="as">사진대지</a>
     <a href={`${base}sheet/`} data-r="as">감정평가명세표</a>
     <a href={`${base}report/`} data-r="as">평가서 작성 도우미</a>
+    <a href={`${base}phrases/`} data-r="as">내 문구집</a>
     <div class="grp" data-r="as">안내</div>
-    <a href={`${base}about/`} data-r="as">이용 안내·백업</a>
+    <a href={`${base}about/`} data-r="as">소개·이용 안내·백업</a>
     <div class="ad ad-side" data-slot="side" aria-label="광고"></div>
   </nav>
 
@@ -84,7 +85,9 @@ const pageTitle = title === siteConfig.siteName ? title : `${title} · ${siteCon
 
   <footer>
     계산 결과와 양식은 업무 보조용 참고 자료입니다. 보고서·견적·세금계산서에 쓰기 전에 원자료와 최신 법령·고시로 확인하세요. 입력한 자료는 이 브라우저에만 저장됩니다.
-    <a href={`${base}about/`} style="color:var(--accent)">이용 안내·백업</a> · 2026. 11. 판
+    <a href={`${base}about/`} style="color:var(--accent)">소개·이용 안내</a> ·
+    <a href={`${base}privacy/`} style="color:var(--accent)">개인정보처리방침</a> ·
+    <a href={`${base}terms/`} style="color:var(--accent)">이용약관</a> · 2026. 11. 판
   </footer>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

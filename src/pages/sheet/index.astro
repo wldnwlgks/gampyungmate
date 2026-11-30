@@ -7,7 +7,16 @@ import Base from '../../layouts/Base.astro';
     <h2>감정평가명세표</h2>
     <p class="lead">물건별로 공부 면적과 사정 면적, 단가를 넣으면 금액과 합계, 한글 금액을 계산합니다. 엑셀에 붙여넣거나 CSV 파일로 저장할 수 있습니다.</p>
     <div class="card" style="margin-bottom:16px">
-      <div class="btns" style="margin-top:0;margin-bottom:12px">
+      <div class="drop" id="sh-paste-zone" tabindex="0" role="textbox" aria-label="표 붙여넣기 영역">여기를 클릭하고 엑셀·한글·웹 표를 Ctrl+V로 붙여넣으세요. 지번만 줄줄이 붙여넣어도 행이 생깁니다.</div>
+      <div id="sh-preview" hidden style="margin-top:12px">
+        <h3 style="margin-bottom:6px">붙여넣기 미리보기 <span class="tag" id="sh-preview-info"></span></h3>
+        <div class="tbl"><table><thead><tr><th>구분</th><th>소재지</th><th>지번</th><th>지목(공부)</th><th>지목(사정)</th><th>용도지역·구조</th><th>면적 공부</th><th>면적 사정</th><th>단가</th><th>비고</th></tr></thead><tbody id="sh-preview-body"></tbody></table></div>
+        <div class="grid2" style="margin-top:10px">
+          <label class="f">모든 행에 같은 단가 적용(비워 두면 각 행 값 유지)<div class="inp"><input id="sh-preview-unit" inputmode="decimal" /><span class="u">원/㎡</span></div></label>
+        </div>
+        <div class="btns"><button type="button" class="pri" id="sh-preview-add">표에 추가</button><button type="button" id="sh-preview-cancel">취소</button></div>
+      </div>
+      <div class="btns" style="margin-top:12px;margin-bottom:12px">
         <button type="button" class="pri" id="sh-add">행 추가</button>
         <button type="button" id="sh-land">공시지가기준법 결과로 토지 행 추가</button>
         <div class="inp" style="max-width:210px"><select id="sh-round" aria-label="금액 끝수"><option value="none">금액 끝수 처리 안 함</option><option value="k">천원 미만 절사</option><option value="m">만원 미만 절사</option></select></div>
@@ -50,6 +59,7 @@ import Base from '../../layouts/Base.astro';
   import { todayStr } from '../../lib/date';
   import { korWon } from '../../lib/korean-number';
   import { calcSheetTotals, type SheetRoundMode, type SheetRow } from '../../lib/calc/sheet';
+  import { parseSheetPaste, type SheetPasteRow } from '../../lib/parse/sheet-paste';
   import { store } from '../../store/local';
 
   const KINDS = ['토지', '건물', '제시외건물', '기타'] as const;
@@ -180,6 +190,74 @@ import Base from '../../layouts/Base.astro';
   $('#sh-to-report')?.addEventListener('click', () => {
     store.set('reportAmount', Math.round(shTotals.total));
     location.href = new URL('../report/', location.href).href;
+  });
+
+  /* ---------- 표 붙여넣기 (AUDIT B1) ---------- */
+  let pastePreview: SheetPasteRow[] = [];
+  function fmtNum(n: number): string {
+    return isFinite(n) ? n.toLocaleString('ko-KR') : '';
+  }
+  function drawPreview() {
+    const panel = $('#sh-preview') as HTMLElement;
+    if (!pastePreview.length) {
+      panel.hidden = true;
+      return;
+    }
+    panel.hidden = false;
+    const totalArea = pastePreview.reduce((s, r) => s + (isFinite(r.areaSurvey) ? r.areaSurvey : 0), 0);
+    ($('#sh-preview-info') as HTMLElement).textContent = `${pastePreview.length}필지 · 사정면적 합계 ${fmt(totalArea, 2)}㎡`;
+    ($('#sh-preview-body') as HTMLElement).innerHTML = pastePreview
+      .map(
+        (r) =>
+          `<tr><td>${esc(r.kind)}</td><td>${esc(r.location)}</td><td>${esc(r.lot)}</td><td>${esc(r.landUseBook)}</td><td>${esc(r.landUseSurvey)}</td><td>${esc(r.zoneStructure)}</td><td class="n">${fmtNum(r.areaBook)}</td><td class="n">${fmtNum(r.areaSurvey)}</td><td class="n">${fmtNum(r.unitPrice)}</td><td>${esc(r.note)}</td></tr>`
+      )
+      .join('');
+  }
+  function handlePasteText(text: string, html: string | null) {
+    const result = parseSheetPaste(text, html);
+    if (!result.rows.length) {
+      toast('표나 지번 목록으로 읽을 수 없습니다. 엑셀·한글·웹에서 표 범위를 그대로 복사해 붙여넣어 보세요.');
+      return;
+    }
+    pastePreview = result.rows;
+    drawPreview();
+    toast(result.mode === 'lot-only' ? `지번 ${result.rows.length}개를 찾았습니다. 확인 후 "표에 추가"를 누르세요.` : `${result.matchedColumns.join(', ')} 열을 인식했습니다. 확인 후 "표에 추가"를 누르세요.`);
+  }
+  const pasteZone = $('#sh-paste-zone') as HTMLElement;
+  pasteZone.addEventListener('paste', (e: ClipboardEvent) => {
+    e.preventDefault();
+    const text = e.clipboardData?.getData('text/plain') || '';
+    const html = e.clipboardData?.getData('text/html') || null;
+    handlePasteText(text, html);
+  });
+  $('#sh-preview-add')?.addEventListener('click', () => {
+    const unitOverride = num(($('#sh-preview-unit') as HTMLInputElement).value);
+    pastePreview.forEach((r) => {
+      const unitPrice = isFinite(unitOverride) ? unitOverride : r.unitPrice;
+      sh.push([
+        r.kind,
+        r.location,
+        r.lot,
+        r.landUseBook,
+        r.landUseSurvey,
+        r.zoneStructure,
+        isFinite(r.areaBook) ? String(r.areaBook) : '',
+        isFinite(r.areaSurvey) ? String(r.areaSurvey) : '',
+        isFinite(unitPrice) ? String(unitPrice) : '',
+        '',
+        r.note,
+      ]);
+    });
+    saveSh();
+    drawSheet();
+    toast(`${pastePreview.length}행을 추가했습니다`);
+    pastePreview = [];
+    ($('#sh-preview-unit') as HTMLInputElement).value = '';
+    drawPreview();
+  });
+  $('#sh-preview-cancel')?.addEventListener('click', () => {
+    pastePreview = [];
+    drawPreview();
   });
 
   drawSheet();

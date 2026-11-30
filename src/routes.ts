@@ -18,8 +18,11 @@ export const ROUTES = {
   photos: '/photos/',
   sheet: '/sheet/',
   report: '/report/',
+  phrases: '/phrases/',
   forms: '/forms/', // 참고용 기본 양식·체크리스트 — 메뉴에는 없음(AUDIT E), 검색·건정보 화면에서만 연결
   about: '/about/',
+  privacy: '/privacy/',
+  terms: '/terms/',
 } as const;
 
 export type RouteKey = keyof typeof ROUTES;
