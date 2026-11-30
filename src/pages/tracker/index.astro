@@ -1,11 +1,11 @@
 ---
 import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
 ---
 
 <Base title="진행·수금 관리표" description="접수한 건을 단계, 납기, 계산서 발행, 입금 여부로 관리합니다.">
   <section class="tool on" id="t-tracker">
-    <h2>진행·수금 관리표</h2>
-    <p class="lead">접수한 건을 한 줄씩 적고 단계, 납기, 계산서 발행, 입금 여부를 체크합니다. 납기가 지났거나 7일 안에 오는 건은 빨갛게 표시됩니다.</p>
+    <PageHead routeKey="tracker" title="진행·수금 관리표" lead="접수한 건을 한 줄씩 적고 단계, 납기, 계산서 발행, 입금 여부를 체크합니다. 납기가 지났거나 7일 안에 오는 건은 빨갛게 표시됩니다." />
     <div class="stats" id="trk-stats"></div>
     <div class="card">
       <div class="btns" style="margin-top:0;margin-bottom:12px">
@@ -15,7 +15,11 @@ import Base from '../../layouts/Base.astro';
         <button type="button" id="trk-copy">엑셀용으로 복사</button>
         <button type="button" id="trk-csv">CSV로 저장</button>
       </div>
-      <div class="tbl"><table class="trk"><thead><tr><th>접수일</th><th>의뢰인</th><th>물건·소재지</th><th>목적</th><th>담당</th><th>단계</th><th>납기</th><th>D-day</th><th>공급가액(원)</th><th>계산서</th><th>입금</th><th>발급일</th><th>정보체계 등록</th><th></th></tr></thead><tbody id="trk-body"></tbody></table></div>
+      <div class="empty-state" id="trk-empty" hidden>
+        <p>등록된 건이 없습니다. 의뢰를 받으면 새 건을 추가하세요.</p>
+        <div class="btns"><button type="button" class="pri" id="trk-empty-add">새 건 추가</button></div>
+      </div>
+      <div class="tbl" id="trk-tbl-wrap"><table class="trk"><thead><tr><th>접수일</th><th>의뢰인</th><th>물건·소재지</th><th>목적</th><th>담당</th><th>단계</th><th>납기</th><th>D-day</th><th>공급가액(원)</th><th>계산서</th><th>입금</th><th>발급일</th><th>정보체계 등록</th><th></th></tr></thead><tbody id="trk-body"></tbody></table></div>
       <p class="note" id="trk-basis"></p>
       <p class="note">발급일을 넣으면 원본 보존기한(발급일부터 5년, 관련 서류 2년)과, 등록 대상(보상 등)인 경우 감정평가 정보체계 등록기한(발급일부터 40일)을 계산합니다. 처음 보이는 두 줄은 예시입니다. 지우고 실제 건을 넣으세요. 이 표는 지금 쓰는 브라우저에만 저장되어 다른 직원과 공유되지 않습니다.</p>
     </div>
@@ -63,6 +67,9 @@ import Base from '../../layouts/Base.astro';
   }
 
   function drawTrk() {
+    const isEmpty = trk.length === 0;
+    ($('#trk-empty') as HTMLElement).hidden = !isEmpty;
+    ($('#trk-tbl-wrap') as HTMLElement).hidden = isEmpty;
     const f = ($('#trk-filter') as HTMLSelectElement).value;
     const hide = ($('#trk-hide') as HTMLInputElement).checked;
     const body = $('#trk-body') as HTMLElement;
@@ -138,6 +145,7 @@ import Base from '../../layouts/Base.astro';
     drawTrk();
     (document.querySelector('#trk-body input.txt') as HTMLElement | null)?.focus();
   });
+  $('#trk-empty-add')?.addEventListener('click', () => ($('#trk-add') as HTMLButtonElement)?.click());
   $('#trk-filter')?.addEventListener('change', drawTrk);
   $('#trk-hide')?.addEventListener('change', drawTrk);
   const TRKH = ['접수일', '의뢰인', '물건·소재지', '목적', '담당', '단계', '납기', '공급가액', '계산서', '입금', '발급일', '정보체계 등록'];

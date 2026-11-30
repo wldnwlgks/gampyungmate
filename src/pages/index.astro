@@ -1,7 +1,17 @@
 ---
 import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
 
 const base = import.meta.env.BASE_URL;
+
+const QUICK: [label: string, desc: string, href: string][] = [
+  ['건 정보', '붙여넣기로 새 건 만들기', `${base}case/`],
+  ['수수료 견적', '구간별 요율+실비+부가세', `${base}fee/`],
+  ['탁상감정', '방공제·LTV로 대출 가능액', `${base}desk/`],
+  ['시점수정', 'R-ONE 표 붙여넣기', `${base}time/`],
+  ['사진대지', '현장 사진 A4 배치', `${base}photos/`],
+  ['감정평가명세표', '표 붙여넣기로 행 생성', `${base}sheet/`],
+];
 
 const FLOW: [title: string, role: string, desc: string, links: [name: string, href: string][]][] = [
   ['의뢰 접수·상담', 's', '전화·메일 의뢰를 받아 물건, 목적, 기준시점, 납기를 확인합니다.', [['건 정보에 붙여넣기', `${base}case/`], ['관리표에 등록', `${base}tracker/`]]],
@@ -19,46 +29,54 @@ const FLOW: [title: string, role: string, desc: string, links: [name: string, hr
 ];
 ---
 
-<Base title="업무 흐름" description="감정평가 한 건이 접수부터 수금·보관까지 흘러가는 10단계와, 각 단계에서 바로 쓸 도구">
+<Base title="업무 흐름" description="오늘 마감·이번 주 발송·등록 기한·미수금과 진행 중인 건을 한눈에 보는 감평메이트 홈입니다.">
   <section class="tool on" id="t-home">
-    <h2>업무 흐름</h2>
-    <p class="lead">감정평가 한 건이 처리되는 순서입니다. 단계마다 누가 주로 맡는지와 바로 쓸 도구를 붙여 두었습니다. 위의 '평가사 / 보조 업무' 버튼으로 내 일만 볼 수 있습니다.</p>
+    <PageHead routeKey="home" title="업무 현황" lead="오늘 확인할 것과 진행 중인 건을 한눈에 봅니다. 위의 '평가사 / 보조 업무' 버튼으로 내 일만 볼 수 있습니다." />
     <div class="stats" id="home-tiles"></div>
-    <div class="panel">
+
+    <div class="dash-grid">
       <div class="card">
-        <ol class="flow" id="flow">
-          {FLOW.map(([title, role, desc, links]) => (
-            <li data-r={role}>
-              <div>
-                <b>{title}</b>{' '}
-                {role.includes('a') && <span class="who a">평가사</span>}
-                {role.includes('s') && <span class="who s">보조</span>}
-                <p>{desc}</p>
-                <div class="chips">
-                  {links.map(([name, href]) => (
-                    <a href={href}>{name}</a>
-                  ))}
-                </div>
-              </div>
-            </li>
-          ))}
-        </ol>
+        <h3>진행 중인 건</h3>
+        <div id="home-caselist"></div>
+        <div class="btns"><a href={`${base}tracker/`}><button type="button">관리표 전체 보기 →</button></a></div>
       </div>
       <div class="card">
-        <h3>오늘 확인할 것</h3>
-        <div class="res" id="home-today"></div>
-        <div class="btns"><a href={`${base}tracker/`}><button type="button">진행·수금 관리표 열기</button></a></div>
-        <p class="note">관리표에 등록한 건을 기준으로 납기와 미발행 계산서, 미수금을 보여줍니다. 등록 내용은 이 브라우저에만 저장됩니다.</p>
+        <h3>자주 쓰는 도구</h3>
+        <div class="quick-grid">
+          {QUICK.map(([label, desc, href]) => (
+            <a href={href}><b>{label}</b><span>{desc}</span></a>
+          ))}
+        </div>
       </div>
     </div>
+
+    <details class="fieldset" style="margin-top:24px">
+      <summary>업무 흐름 10단계 보기</summary>
+      <ol class="flow" id="flow">
+        {FLOW.map(([title, role, desc, links]) => (
+          <li data-r={role}>
+            <div>
+              <b>{title}</b>{' '}
+              {role.includes('a') && <span class="who a">평가사</span>}
+              {role.includes('s') && <span class="who s">보조</span>}
+              <p>{desc}</p>
+              <div class="chips">
+                {links.map(([name, href]) => (
+                  <a href={href}>{name}</a>
+                ))}
+              </div>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </details>
   </section>
 </Base>
 
 <script>
   import { getTracker } from '../lib/case-store';
-  import { ddayOf, regDd, trkCalc, homeTodayTiles } from '../lib/calc/tracker';
+  import { ddayOf, homeTodayTiles } from '../lib/calc/tracker';
   import { todayStr } from '../lib/date';
-  import { won } from '../lib/format';
   import { $ } from '../lib/ui';
 
   function esc(s: unknown): string {
@@ -67,7 +85,6 @@ const FLOW: [title: string, role: string, desc: string, links: [name: string, hr
 
   const today = todayStr();
   const rows = getTracker();
-  const stats = trkCalc(today, rows);
 
   // AUDIT C4: 홈 상단 "오늘 할 일" 4칸
   const tiles = homeTodayTiles(today, rows);
@@ -79,38 +96,27 @@ const FLOW: [title: string, role: string, desc: string, links: [name: string, hr
       tiles.registerSoon
     }건</b></div><div class="stat"><span>미수금</span><b>${Math.round(tiles.receivable).toLocaleString('ko-KR')}원</b></div>`;
   }
-  const soon = rows
+
+  // 진행 중인 건 목록(상위 8건, 납기 빠른 순)
+  const base = import.meta.env.BASE_URL;
+  const open = rows
     .filter((r) => !r.pd)
     .map((r) => ({ r, dd: ddayOf(today, r) }))
-    .filter((x): x is { r: (typeof rows)[number]; dd: number } => x.dd != null && x.dd <= 7)
-    .sort((a, b) => a.dd - b.dd);
-  const regs = rows
-    .map((r) => ({ r, d: regDd(today, r) }))
-    .filter((x): x is { r: (typeof rows)[number]; d: number } => x.d != null && x.d <= 10)
-    .sort((a, b) => a.d - b.d);
-
-  const el = $('#home-today');
-  if (el) {
-    el.innerHTML =
-      `<div class="row"><span class="k">진행 중</span><span class="v">${stats.open}건</span></div>` +
-      soon
+    .sort((a, b) => (a.dd ?? 9999) - (b.dd ?? 9999))
+    .slice(0, 8);
+  const listEl = $('#home-caselist');
+  if (listEl) {
+    if (!open.length) {
+      listEl.innerHTML = `<div class="empty-state"><p>진행 중인 건이 없습니다. 의뢰를 받으면 건 정보에 붙여넣어 시작하세요.</p><div class="btns"><a href="${base}case/"><button type="button" class="pri">건 정보 붙여넣기</button></a></div></div>`;
+    } else {
+      listEl.innerHTML = `<table class="case-list"><thead><tr><th>의뢰인</th><th>소재지</th><th>단계</th><th>납기</th></tr></thead><tbody>${open
         .map(
-          (x) =>
-            `<div class="row"><span class="k">${esc(x.r.c || '(의뢰인 미입력)')} · ${esc(x.r.st)}</span><span class="v dday ${
-              x.dd < 0 ? 'late' : 'soon'
-            }">${x.dd < 0 ? '납기 ' + -x.dd + '일 지남' : x.dd === 0 ? '오늘 납기' : '납기 D-' + x.dd}</span></div>`
+          ({ r, dd }) =>
+            `<tr><td>${esc(r.c || '(의뢰인 미입력)')}</td><td>${esc(r.o || '–')}</td><td>${esc(r.st)}</td><td>${
+              dd == null ? '<span class="tag">–</span>' : `<span class="dday ${dd < 0 ? 'late' : dd <= 7 ? 'soon' : ''}">${dd < 0 ? 'D+' + -dd : dd === 0 ? 'D-day' : 'D-' + dd}</span>`
+            }</td></tr>`
         )
-        .join('') +
-      regs
-        .map(
-          (x) =>
-            `<div class="row"><span class="k">${esc(x.r.c || '(의뢰인 미입력)')} · 정보체계 등록</span><span class="v dday ${
-              x.d < 0 ? 'late' : 'soon'
-            }">${x.d < 0 ? -x.d + '일 지남' : 'D-' + x.d}</span></div>`
-        )
-        .join('') +
-      `<div class="row"><span class="k">발송 후 계산서 미발행</span><span class="v">${stats.noInvoice}건</span></div><div class="row"><span class="k">미수금</span><span class="v">${won(
-        stats.receivable
-      )}</span></div>`;
+        .join('')}</tbody></table>`;
+    }
   }
 </script>

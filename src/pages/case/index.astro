@@ -24,6 +24,10 @@ import Base from '../../layouts/Base.astro';
       <div class="card">
         <h3>2. 건 정보 확인</h3>
         <div class="grid2" id="cs-fields"></div>
+        <details class="fieldset">
+          <summary>추가 정보</summary>
+          <div class="grid2" id="cs-fields-extra"></div>
+        </details>
         <div class="out" id="cs-kor" style="margin-top:12px"></div>
       </div>
     </div>
@@ -79,21 +83,24 @@ import Base from '../../layouts/Base.astro';
   let curId = getCurrentCaseId(trk);
   const curCase = () => trk.find((r) => r.id === curId) || null;
 
-  /* ---------- 2. 건 정보 확인 ---------- */
+  /* ---------- 2. 건 정보 확인 (기본/추가 정보로 나눔) ---------- */
+  const BASIC_KEYS = new Set(['no', 'c', 'p', 'o', 'ar', 'base', 'val', 'w']);
+  function fieldHtml({ key, label, type }: (typeof CASE_FIELDS)[number], r: Partial<CaseRecord>): string {
+    return type === 'area'
+      ? `<label class="f span2">${esc(label)}<textarea id="cf-${key}" data-cf="${key}" rows="3" class="cs-area">${esc((r as any)[key] || '')}</textarea></label>`
+      : `<label class="f ${key === 'o' ? 'span2' : ''}">${esc(label)}<div class="inp"><input id="cf-${key}" data-cf="${key}" ${
+          type === 'date' ? 'type="date"' : MONEY_FIELDS.includes(key) || key === 'ar' ? 'inputmode="decimal"' : ''
+        } value="${esc((r as any)[key] || '')}" style="${type === 'date' || MONEY_FIELDS.includes(key) || key === 'ar' ? '' : 'font-family:var(--sans)'}" /></div></label>`;
+  }
   function drawCaseForm() {
     const r = curCase() || ({} as Partial<CaseRecord>);
     ($('#cs-title') as HTMLElement).textContent = curCase() ? caseLabel(curCase()!) : '건이 없습니다';
-    ($('#cs-fields') as HTMLElement).innerHTML = CASE_FIELDS.map(({ key, label, type }) =>
-      type === 'area'
-        ? `<label class="f span2">${esc(label)}<textarea id="cf-${key}" data-cf="${key}" rows="3" class="cs-area">${esc((r as any)[key] || '')}</textarea></label>`
-        : `<label class="f ${key === 'o' ? 'span2' : ''}">${esc(label)}<div class="inp"><input id="cf-${key}" data-cf="${key}" ${
-            type === 'date' ? 'type="date"' : MONEY_FIELDS.includes(key) || key === 'ar' ? 'inputmode="decimal"' : ''
-          } value="${esc((r as any)[key] || '')}" style="${type === 'date' || MONEY_FIELDS.includes(key) || key === 'ar' ? '' : 'font-family:var(--sans)'}" /></div></label>`
-    ).join('');
+    ($('#cs-fields') as HTMLElement).innerHTML = CASE_FIELDS.filter((f) => BASIC_KEYS.has(f.key)).map((f) => fieldHtml(f, r)).join('');
+    ($('#cs-fields-extra') as HTMLElement).innerHTML = CASE_FIELDS.filter((f) => !BASIC_KEYS.has(f.key)).map((f) => fieldHtml(f, r)).join('');
     const val = num((r as any).val);
     ($('#cs-kor') as HTMLElement).textContent = val > 0 ? `금${kor(val)}원정 (₩${Math.floor(val).toLocaleString('ko-KR')})` : '';
   }
-  ($('#cs-fields') as HTMLElement).addEventListener('input', (e) => {
+  function onFieldInput(e: Event) {
     const k = (e.target as HTMLElement).getAttribute('data-cf');
     if (!k) return;
     let r = curCase();
@@ -110,13 +117,17 @@ import Base from '../../layouts/Base.astro';
       const val = num((e.target as HTMLInputElement).value);
       ($('#cs-kor') as HTMLElement).textContent = val > 0 ? `금${kor(val)}원정 (₩${Math.floor(val).toLocaleString('ko-KR')})` : '';
     }
-  });
-  ($('#cs-fields') as HTMLElement).addEventListener('change', (e) => {
+  }
+  function onFieldChange(e: Event) {
     const k = (e.target as HTMLElement).getAttribute('data-cf');
     if (k && MONEY_FIELDS.includes(k)) {
       const v = num((e.target as HTMLInputElement).value);
       if (isFinite(v)) (e.target as HTMLInputElement).value = Math.round(v).toLocaleString('ko-KR');
     }
+  }
+  [$('#cs-fields'), $('#cs-fields-extra')].forEach((el) => {
+    el?.addEventListener('input', onFieldInput);
+    el?.addEventListener('change', onFieldChange);
   });
 
   /* ---------- 1. 붙여넣기로 채우기 ---------- */

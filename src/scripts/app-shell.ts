@@ -160,3 +160,29 @@ $$('nav.side a').forEach((a) => {
     /* noop */
   }
 });
+
+/* ---------- 모바일 사이드바(햄버거) ---------- */
+(function mobileNav() {
+  const toggle = document.getElementById('nav-toggle');
+  const nav = document.getElementById('side-nav');
+  if (!toggle || !nav) return;
+  const close = () => {
+    document.body.classList.remove('nav-open');
+    toggle.setAttribute('aria-expanded', 'false');
+  };
+  toggle.addEventListener('click', () => {
+    const open = document.body.classList.toggle('nav-open');
+    toggle.setAttribute('aria-expanded', String(open));
+  });
+  nav.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('a')) close();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') close();
+  });
+  document.addEventListener('click', (e) => {
+    if (!document.body.classList.contains('nav-open')) return;
+    const t = e.target as HTMLElement;
+    if (!t.closest('#side-nav') && !t.closest('#nav-toggle')) close();
+  });
+})();

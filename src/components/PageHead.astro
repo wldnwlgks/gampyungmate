@@ -1,0 +1,32 @@
+---
+import { groupOf } from '../lib/nav-groups';
+import type { RouteKey } from '../routes';
+
+export interface Props {
+  routeKey: RouteKey;
+  title: string;
+  lead: string;
+}
+const { routeKey, title, lead } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const group = groupOf(routeKey);
+const isHome = routeKey === 'home';
+---
+
+<nav class="breadcrumb" aria-label="현재 위치">
+  <a href={base}>홈</a>
+  {!isHome && group && (
+    <>
+      <span aria-hidden="true">/</span>
+      <span>{group.label}</span>
+    </>
+  )}
+  {!isHome && (
+    <>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{title}</span>
+    </>
+  )}
+</nav>
+<h2>{title}</h2>
+<p class="lead">{lead}</p>
