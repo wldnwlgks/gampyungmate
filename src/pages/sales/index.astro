@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
 
 const CASES = ['A', 'B', 'C'] as const;
 const SCF: [key: string, label: string, values: [string, string, string]][] = [
@@ -13,8 +14,7 @@ const SCF: [key: string, label: string, values: [string, string, string]][] = [
 
 <Base title="거래사례비교법·시산가액 조정" description="거래사례 최대 3건을 보정해 비준단가를 구하고, 공시지가기준법 결과와 가중 평균해 시산가액을 조정합니다.">
   <section class="tool on" id="t-sales">
-    <h2>거래사례비교법 · 시산가액 조정</h2>
-    <p class="lead">거래사례 최대 3건을 보정해 비준단가를 구하고, 공시지가기준법 결과와 가중 평균해 시산가액을 조정합니다.</p>
+    <PageHead routeKey="sales" title="거래사례비교법 · 시산가액 조정" lead="거래사례 최대 3건을 보정해 비준단가를 구하고, 공시지가기준법 결과와 가중 평균해 시산가액을 조정합니다." />
     <div class="card" style="margin-bottom:16px">
       <h3>거래사례 보정 <span class="sample">예시값</span></h3>
       <div class="tbl">

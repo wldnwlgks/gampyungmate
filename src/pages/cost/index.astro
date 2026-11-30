@@ -1,11 +1,11 @@
 ---
 import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
 ---
 
 <Base title="원가법(감가수정)" description="재조달원가에서 정액법 또는 정률법으로 감가수정해 건물 적산가액을 계산합니다.">
   <section class="tool on" id="t-cost">
-    <h2>원가법 (감가수정)</h2>
-    <p class="lead">재조달원가에서 정액법 또는 정률법으로 감가수정해 건물 적산가액을 계산합니다.</p>
+    <PageHead routeKey="cost" title="원가법 (감가수정)" lead="재조달원가에서 정액법 또는 정률법으로 감가수정해 건물 적산가액을 계산합니다." />
     <div class="panel">
       <div class="card">
         <h3>입력 <span class="sample">예시값</span></h3>

@@ -1,11 +1,11 @@
 ---
 import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
 ---
 
 <Base title="건폐율·용적률·연면적" description="층별 바닥면적으로 연면적과 건폐율·용적률을 계산합니다.">
   <section class="tool on" id="t-ratio">
-    <h2>건폐율·용적률·연면적</h2>
-    <p class="lead">층별 바닥면적을 넣으면 연면적과 용적률 산정용 연면적을 나눠 계산합니다. 지하층·주차장 등 용적률에서 빼는 면적은 체크를 해제하세요.</p>
+    <PageHead routeKey="ratio" title="건폐율·용적률·연면적" lead="층별 바닥면적을 넣으면 연면적과 용적률 산정용 연면적을 나눠 계산합니다. 지하층·주차장 등 용적률에서 빼는 면적은 체크를 해제하세요." />
     <div class="panel">
       <div class="card">
         <h3>대지와 건축면적</h3>

@@ -1,11 +1,11 @@
 ---
 import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
 ---
 
 <Base title="시점수정(지가변동률)" description="기간을 넣으면 월별 행이 만들어지고, 지가변동률을 일할 적용해 시점수정치를 계산합니다.">
   <section class="tool on" id="t-time">
-    <h2>시점수정 (지가변동률)</h2>
-    <p class="lead">기간을 넣으면 월별 행이 만들어집니다. 각 월의 지가변동률(%)을 입력하면 걸친 일수만큼 일할 적용해 누적 시점수정치를 계산합니다.</p>
+    <PageHead routeKey="time" title="시점수정 (지가변동률)" lead="기간을 넣으면 월별 행이 만들어집니다. 각 월의 지가변동률(%)을 입력하면 걸친 일수만큼 일할 적용해 누적 시점수정치를 계산합니다." />
     <div class="panel">
       <div class="card">
         <h3>기간</h3>

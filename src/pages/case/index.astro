@@ -1,11 +1,15 @@
 ---
 import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
 ---
 
 <Base title="건 정보·첨부·내 양식" description="붙여넣기로 건 정보를 채우고, 첨부 서류를 모으고, 사무소 양식을 자동으로 채웁니다.">
   <section class="tool on" id="t-case">
-    <h2>건 정보·첨부·내 양식</h2>
-    <p class="lead">한 건의 정보를 여기 한 번만 적으면 사진대지, 평가서 문구, 세금계산서, 탁상감정, 사무소 양식에 자동으로 들어갑니다. 의뢰 메일이나 서류 내용을 붙여넣으면 칸이 알아서 채워지고, 받은 서류는 이 건의 자료함에 모아 둡니다.</p>
+    <PageHead
+      routeKey="case"
+      title="건 정보·첨부·내 양식"
+      lead="한 건의 정보를 여기 한 번만 적으면 사진대지, 평가서 문구, 세금계산서, 탁상감정, 사무소 양식에 자동으로 들어갑니다. 의뢰 메일이나 서류 내용을 붙여넣으면 칸이 알아서 채워지고, 받은 서류는 이 건의 자료함에 모아 둡니다."
+    />
     <div class="card casebar">
       <div><span class="tag">작업 중인 건</span><br /><b id="cs-title"></b></div>
       <div class="tag">맨 위 '작업 중인 건'에서 다른 건으로 바꾸거나 새 건을 만들 수 있습니다.</div>
