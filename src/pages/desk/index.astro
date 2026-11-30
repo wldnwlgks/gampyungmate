@@ -45,6 +45,43 @@ import PageHead from '../../components/PageHead.astro';
         <p class="note">LTV, 방공제 적용 방식(방 수 기준인지 실제 보증금 기준인지), 공제 건수는 금융기관마다 다릅니다. 의뢰 기관의 기준을 먼저 확인하세요. 탁상감정은 현장조사 전 약식 검토로, 정식 감정평가 결과에 따라 달라질 수 있습니다.</p>
       </div>
     </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>등기부 주의 권리 확인 <span class="sample">AI 없음, 규칙 기반</span></h3>
+      <p class="lead" style="margin-top:-6px">인터넷등기소에서 받은 등기부 PDF를 올리거나, 등기부 내용을 복사해 붙여넣으세요. 이 브라우저 안에서만 글자를 읽고 서버로 보내지 않습니다. 판독 결과는 바로 반영되지 않고, 확인 후 "반영" 버튼을 눌러야 적용됩니다.</p>
+      <label class="f">등기부 PDF 업로드<div class="inp"><input type="file" id="dk-reg-file" accept="application/pdf" /></div></label>
+      <label class="f span2" style="display:block;margin-top:10px">또는 내용 붙여넣기<textarea id="dk-reg-text" class="cs-area" rows="6" placeholder="등기사항전부증명서 내용을 그대로 붙여넣으세요(개인정보가 보이지 않도록 주의하세요)."></textarea></label>
+      <div class="btns"><button type="button" class="pri" id="dk-reg-run">분석(미리보기)</button></div>
+      <div id="dk-reg-result" hidden style="margin-top:12px">
+        <p class="basis-line" id="dk-reg-warn"></p>
+        <div class="tbl">
+          <table class="ref">
+            <thead><tr><th>구분</th><th>순위</th><th>종류</th><th>날짜</th><th>금액</th><th>권리자</th><th>상태</th></tr></thead>
+            <tbody id="dk-reg-rows"></tbody>
+          </table>
+        </div>
+        <p class="note" id="dk-reg-summary"></p>
+        <div class="btns"><button type="button" id="dk-reg-apply">선순위 합계·최초 설정일을 위 탁상감정 칸에 반영</button></div>
+        <p class="note">말소 여부·말소기준권리는 규칙으로 추정한 것입니다. 원문과 반드시 대조한 뒤 쓰세요.</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>임대차 현황 → 소액임차인 판정 <span class="sample">AI 없음, 규칙 기반</span></h3>
+      <p class="lead" style="margin-top:-6px">엑셀·한글·웹 표를 복사해 그대로 붙여넣으세요(임차인·호실, 보증금, 전입일, 확정일자 열이 있으면 됩니다). 위 탁상감정의 물건 종류·지역·최초 근저당 설정일을 그대로 써서 판정합니다.</p>
+      <textarea id="dk-lease-text" class="cs-area" rows="5" placeholder={'임차인\t호실\t보증금\t전입일\t확정일자\n(예시) 1\t101호\t30,000,000\t2022-03-01\t2022-03-02'}></textarea>
+      <div class="btns"><button type="button" class="pri" id="dk-lease-run">판정(미리보기)</button></div>
+      <div id="dk-lease-result" hidden style="margin-top:12px">
+        <div class="tbl">
+          <table class="ref">
+            <thead><tr><th>임차인·호실</th><th>보증금</th><th>전입일</th><th>판정</th><th>인정 금액</th></tr></thead>
+            <tbody id="dk-lease-rows"></tbody>
+          </table>
+        </div>
+        <p class="note" id="dk-lease-summary"></p>
+        <div class="btns"><button type="button" id="dk-lease-apply">인정 금액 합계를 위 탁상감정 방공제 칸에 반영</button></div>
+      </div>
+    </div>
   </section>
 </Base>
 
@@ -57,6 +94,10 @@ import PageHead from '../../components/PageHead.astro';
   import { formatBasisLine } from '../../lib/legal-basis';
   import { store } from '../../store/local';
   import { getCurrentCase } from '../../lib/case-store';
+  import { parseRegistryRisks, type RegistryAnalysis } from '../../lib/parse/registry-text';
+  import { extractPdfText } from '../../lib/pdf-text';
+  import { parseLeaseTable } from '../../lib/parse/lease-table';
+  import { judgeTenants, type TenantPriorityResult } from '../../lib/calc/tenant-priority';
 
   function esc(s: unknown): string {
     return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
@@ -155,4 +196,97 @@ import PageHead from '../../components/PageHead.astro';
   if (cur?.val) ($('#dk-v') as HTMLInputElement).value = cur.val;
 
   dkRules(false);
+
+  /* ---------- 등기부 주의 권리 확인 (AI_IDEAS ★3, 규칙 기반) ---------- */
+  let regAnalysis: RegistryAnalysis | null = null;
+  const RISK_LABEL: Record<string, string> = { danger: '위험', warn: '주의', info: '참고' };
+
+  $('#dk-reg-file')?.addEventListener('change', async (e) => {
+    const file = (e.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    toast('PDF 글자를 읽는 중…');
+    try {
+      const text = await extractPdfText(file);
+      if (!text.trim()) {
+        toast('글자를 찾지 못했습니다. 스캔본이면 복사해서 붙여넣어 주세요.');
+        return;
+      }
+      ($('#dk-reg-text') as HTMLTextAreaElement).value = text;
+      toast('읽었습니다. 아래 "분석" 버튼을 눌러 확인하세요.');
+    } catch {
+      toast('PDF를 읽지 못했습니다. 복사해서 붙여넣어 주세요.');
+    }
+  });
+
+  $('#dk-reg-run')?.addEventListener('click', () => {
+    const text = ($('#dk-reg-text') as HTMLTextAreaElement).value;
+    if (!text.trim()) {
+      toast('등기부 내용을 먼저 올리거나 붙여넣으세요');
+      return;
+    }
+    regAnalysis = parseRegistryRisks(text);
+    const result = $('#dk-reg-result') as HTMLElement;
+    result.hidden = false;
+    const warnEl = $('#dk-reg-warn') as HTMLElement;
+    warnEl.textContent = regAnalysis.warnings.length ? regAnalysis.warnings.join(' ') : '규칙으로 찾은 결과입니다. 원문과 대조한 뒤 쓰세요.';
+    ($('#dk-reg-rows') as HTMLElement).innerHTML =
+      regAnalysis.items
+        .map(
+          (i) =>
+            `<tr><td>${esc(i.section)}</td><td>${esc(i.rank ?? '–')}</td><td>${esc(i.type)}</td><td>${esc(i.date ?? (i.needsCheck ? '확인 필요' : '–'))}</td><td class="n">${
+              i.amount != null ? i.amount.toLocaleString('ko-KR') + '원' : i.needsCheck ? '확인 필요' : '–'
+            }</td><td>${esc(i.holder ?? '–')}</td><td>${i.cancelled ? '<span class="tag">말소(추정)</span>' : `<span class="dday ${i.risk === 'danger' ? 'late' : i.risk === 'warn' ? 'soon' : ''}">${RISK_LABEL[i.risk]}</span>`}</td></tr>`
+        )
+        .join('') || '<tr><td colspan="7" class="tag">찾은 항목이 없습니다.</td></tr>';
+    const applyBtn = $('#dk-reg-apply') as HTMLButtonElement;
+    if (regAnalysis.structured && regAnalysis.firstMortgageDate) {
+      applyBtn.disabled = false;
+      const cands = regAnalysis.auctionBaseCandidates.slice(0, 3).map((c) => `${esc(c.type)}(${esc(c.rank ?? '–')}번, ${esc(c.date)})`).join(', ');
+      ($('#dk-reg-summary') as HTMLElement).textContent = `살아 있는 근저당권 합계 ${regAnalysis.priorLienTotal.toLocaleString('ko-KR')}원, 최초 설정일 ${regAnalysis.firstMortgageDate}(추정). 말소기준권리 후보(이른 순, 확정 아님): ${cands || '없음'}`;
+    } else {
+      applyBtn.disabled = true;
+      ($('#dk-reg-summary') as HTMLElement).textContent = '선순위 합계를 자동으로 채울 만큼 구조를 확신할 수 없습니다. 위 표를 보고 선순위 채권·최초 설정일을 직접 입력하세요.';
+    }
+  });
+
+  $('#dk-reg-apply')?.addEventListener('click', () => {
+    if (!regAnalysis || !regAnalysis.firstMortgageDate) return;
+    ($('#dk-lien') as HTMLInputElement).value = regAnalysis.priorLienTotal.toLocaleString('ko-KR');
+    ($('#dk-mdate') as HTMLInputElement).value = regAnalysis.firstMortgageDate;
+    dkRules(true);
+    toast('탁상감정에 반영했습니다. 원문과 다시 한번 대조하세요.');
+  });
+
+  /* ---------- 임대차 현황 → 소액임차인 판정 (AI_IDEAS ★2, 규칙 기반) ---------- */
+  let tenantResult: TenantPriorityResult | null = null;
+
+  $('#dk-lease-run')?.addEventListener('click', () => {
+    const text = ($('#dk-lease-text') as HTMLTextAreaElement).value;
+    const parsed = parseLeaseTable(text);
+    if (parsed.mode === 'empty') {
+      toast('임차인·보증금·전입일 열이 있는 표를 붙여넣으세요');
+      return;
+    }
+    const kind = ($('#dk-kind') as HTMLSelectElement).value as PropertyKind;
+    const mdate = ($('#dk-mdate') as HTMLInputElement).value || todayStr();
+    const table = priorityRepayLookup(kind, mdate);
+    const regionKey = latestPriorityRepayTable(kind).regions[+($('#dk-reg') as HTMLSelectElement).value]?.key || '';
+    tenantResult = judgeTenants(parsed.rows.map((r) => ({ tenant: r.tenant, deposit: r.deposit, moveInDate: r.moveInDate })), table, regionKey, mdate);
+    ($('#dk-lease-result') as HTMLElement).hidden = false;
+    ($('#dk-lease-rows') as HTMLElement).innerHTML = tenantResult.judgements
+      .map((j) => {
+        const verdict = j.qualifies === true ? '<span class="dday">소액임차인</span>' : j.qualifies === false ? '<span class="tag">대상 아님</span>' : '<span class="dday soon">확인 필요</span>';
+        return `<tr><td>${esc(j.tenant || '–')}</td><td class="n">${isFinite(j.deposit) ? j.deposit.toLocaleString('ko-KR') + '원' : '확인 필요'}</td><td>${esc(j.moveInDate || '확인 필요')}</td><td>${verdict}</td><td class="n">${j.recognizedRepay.toLocaleString('ko-KR')}원</td></tr>`;
+      })
+      .join('');
+    ($('#dk-lease-summary') as HTMLElement).textContent = `소액임차인 ${tenantResult.qualifyingCount}명, 확인 필요 ${tenantResult.needsCheckCount}명, 인정 금액 합계 ${tenantResult.totalRecognized.toLocaleString('ko-KR')}원. 전입일·확정일자는 원문과 대조하세요.`;
+  });
+
+  $('#dk-lease-apply')?.addEventListener('click', () => {
+    if (!tenantResult) return;
+    ($('#dk-rooms') as HTMLInputElement).value = '0';
+    ($('#dk-dep') as HTMLInputElement).value = tenantResult.totalRecognized.toLocaleString('ko-KR');
+    calc();
+    toast('탁상감정 방공제 칸에 반영했습니다. 확인 필요로 표시된 임차인은 직접 확인하세요.');
+  });
 </script>
