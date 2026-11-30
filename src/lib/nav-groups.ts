@@ -23,7 +23,7 @@ export const NAV_GROUPS: NavGroup[] = [
     icon: 'case',
     roles: 'as',
     items: [
-      { route: 'case', label: '건 정보·첨부·내 양식', roles: 'as' },
+      { route: 'case', label: '건 정보·첨부', roles: 'as' },
       { route: 'tracker', label: '진행·수금 관리표', roles: 'as' },
     ],
   },
@@ -37,7 +37,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { route: 'ratio', label: '건폐율·용적률', roles: 'as' },
       { route: 'time', label: '시점수정(지가변동률)', roles: 'as' },
       { route: 'land', label: '공시지가기준법', roles: 'a' },
-      { route: 'sales', label: '거래사례비교·시산가액 조정', roles: 'a' },
+      { route: 'sales', label: '거래사례비교', roles: 'a' },
       { route: 'cost', label: '원가법(감가수정)', roles: 'a' },
       { route: 'income', label: '수익환원법', roles: 'a' },
       { route: 'desk', label: '탁상감정·담보검토', roles: 'as' },

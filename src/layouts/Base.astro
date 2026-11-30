@@ -36,7 +36,7 @@ const pageTitle = title === siteConfig.siteName ? title : `${title} · ${siteCon
       <Fragment set:html={logoMark(28)} />
       <b>감평메이트</b>
     </div>
-    <a href={`${base}`} class="nav-home" data-r="as"><Fragment set:html={iconSvg('home')} />업무 흐름(홈)</a>
+    <a href={`${base}`} class="nav-home" data-r="as"><Fragment set:html={iconSvg('home')} />홈 대시보드</a>
     {NAV_GROUPS.map((group) => (
       <div class="navgrp">
         <div class="navgrp-h" data-r={group.roles}>

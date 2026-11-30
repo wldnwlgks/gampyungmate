@@ -32,14 +32,17 @@ nav.side{flex:none;width:248px;position:sticky;top:0;align-self:start;height:100
   padding:20px 14px;border-right:1px solid var(--line);background:var(--surface)}
 .logo{display:flex;align-items:center;gap:10px;padding:4px 8px 18px;margin-bottom:8px;border-bottom:1px solid var(--line)}
 .logo b{font-size:1.05rem;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
-.navgrp{margin-top:14px}
+.navgrp{margin-top:4px}
 .navgrp:first-of-type{margin-top:0}
-.navgrp-h{display:flex;align-items:center;gap:8px;padding:6px 8px;color:var(--muted);font-size:.78rem;font-weight:600;letter-spacing:.01em}
-.navgrp-h svg{flex:none;color:var(--muted)}
-.navgrp-items a{display:block;padding:7px 10px 7px 32px;border-radius:var(--radius-sm);color:var(--ink);text-decoration:none;font-weight:500;font-size:.88rem}
+.navgrp+.navgrp{margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
+.navgrp-h{display:flex;align-items:center;gap:8px;padding:4px 8px;color:var(--accent);font-size:13px;font-weight:700;letter-spacing:.01em}
+.navgrp-h svg{flex:none;color:var(--accent)}
+.navgrp-items{margin-top:2px}
+.navgrp-items a{display:block;position:relative;padding:7px 10px 7px 40px;border-radius:var(--radius-sm);color:var(--ink);text-decoration:none;font-weight:400;font-size:14px}
 .navgrp-items a:hover{background:var(--field)}
-.navgrp-items a[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
-.nav-home{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:var(--radius-sm);color:var(--ink);text-decoration:none;font-weight:600;font-size:.9rem}
+.navgrp-items a[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.navgrp-items a[aria-current="page"]::before{content:"";position:absolute;left:-14px;top:4px;bottom:4px;width:3px;background:var(--accent);border-radius:0 2px 2px 0}
+.nav-home{display:flex;align-items:center;gap:8px;padding:7px 8px 14px;margin-bottom:6px;border-bottom:1px solid var(--line);border-radius:var(--radius-sm);color:var(--ink);text-decoration:none;font-weight:600;font-size:.9rem}
 .nav-home:hover{background:var(--field)}
 .nav-home[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
 .nav-bottom{margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
