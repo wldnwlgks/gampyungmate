@@ -2,7 +2,7 @@
 
 버전 1.0 (2026-11-30) · 소유: HYO · 실무 감수: 현직 감정평가사(HYO님 배우자분)
 
-관련 문서: 규칙 `CLAUDE.md` · 실무 규칙 `docs/DOMAIN.md` · 점검 결과 `docs/AUDIT.md` · 일정 `docs/ROADMAP.md`
+관련 문서: 규칙 `CLAUDE.md` · 실무 규칙 `docs/DOMAIN.md` · 점검 결과 `docs/AUDIT.md` · 일정 `docs/ROADMAP.md` · AI 활용처 연구 `docs/AI_IDEAS.md`
 
 ---
 
@@ -28,7 +28,7 @@
 | --- | --- | --- | --- | --- |
 | 모든 계산기·사진대지·명세표·양식 채우기·문구집·백업 | O | O | O | O |
 | 규칙 기반 붙여넣기 추출 | O | O | O | O |
-| AI 추출(캡처·사진·PDF) | X | 하루 3회 | 월 300회에 포함 | 월 1,000회(안전 상한) |
+| AI 추출(캡처·사진·PDF, 서류 판독만) | X | 하루 2회 | 월 300회에 포함 | 월 1,000회(안전 상한) |
 | AI 의견 초안 | X | X | 월 60회(300회 안) | 포함 |
 | 광고 | 표시 | 표시 | 없음 | 없음 |
 | 가격 | 0 | 0 | 월 9,900원(2단계부터) | 0, 관리자가 부여 |
@@ -127,6 +127,8 @@
 
 ## 7. AI
 
+AI는 마지막 수단이다(CLAUDE.md 2절 4번). 코드로 추출·대조·계산할 수 있으면 AI를 부르지 않는다 — 공부(등기부·토지대장·건축물대장·토지이용계획) 대조, 등기부 주의 권리 표시, 소액임차인 판정은 AI가 아니라 코드로 한다. 사진·스캔본은 브라우저 무료 OCR(Tesseract.js 등)을 먼저 시도하고, 실패하거나 사용자가 원할 때만 AI를 부른다. 활용처 후보와 우선순위·예상 비용은 `docs/AI_IDEAS.md` 참고.
+
 ### 7.1 함수 `ai` (Supabase Edge Function)
 요청: `{ task: "extract_case" | "extract_registry" | "draft_opinion", images?: base64[], pdf?: base64, text?: string, context?: object }`
 
@@ -134,10 +136,11 @@
 1. JWT 검증 → `user_id`
 2. `entitlements`에서 등급과 한도 조회, `ai_usage`에서 오늘·이번 달 횟수 조회
 3. 초과면 429 + 한국어 메시지
-4. 모델 선택: 추출 = `claude-haiku-5-5`, 의견 초안 = `claude-sonnet-5-5`
-5. 구조화 출력(JSON 스키마)으로 호출, `stop_reason` 확인(거절이면 안내 문구)
-6. `ai_usage`에 1행 기록: user_id, task, model, input_tokens, output_tokens, created_at (본문 저장 금지)
-7. 결과 반환
+4. 같은 파일(해시 기준)로 이미 처리한 결과가 캐시에 있으면 그대로 반환하고 모델을 부르지 않는다
+5. 모델 선택: 기본은 `claude-haiku-5-5`, 의견 초안처럼 비싼 기능만 `claude-sonnet-5-5`
+6. 구조화 출력(JSON 스키마)으로 호출, `stop_reason` 확인(거절이면 안내 문구)
+7. `ai_usage`에 1행 기록: user_id, task, model, input_tokens, output_tokens, created_at (본문 저장 금지), 결과는 파일 해시로 캐시에 저장
+8. 결과 반환
 
 ### 7.2 출력 스키마 (요지)
 - `extract_case`: `{ caseNo, client, contact, address, area_m2, zone, purpose, baseDate, loanAmount, propertyType, notes }` (모르면 null, 추측 금지)
@@ -150,8 +153,10 @@
 - 프롬프트는 `supabase/functions/ai/prompts/*.md`로 분리하고, 고정 부분을 앞에 두어 캐시가 잘 맞게 한다.
 
 ### 7.4 비용 관리
-- Anthropic Console 월 상한(처음 $50). 함수 안에서도 월 전체 호출 수 상한(환경변수)을 넘으면 AI를 끄고 관리자에게 알림.
-- 예상 단가: 추출 1~3원, 의견 초안 약 40원(1달러=1,450원 가정).
+- Anthropic Console 월 상한(처음 $50)을 걸어 둔다. 함수 안에도 월 전체 호출 수(또는 비용) 상한을 환경변수로 둔다. 두 상한 모두 운영 문서(README 등)에 적어 둔다.
+- 함수 쪽 월 상한을 넘으면 AI를 끄고 관리자에게 알림. 화면의 모든 AI 버튼은 "이번 달 AI 마감" 상태로 바뀐다(등급과 무관하게 전체 적용).
+- 무료 회원은 하루 2회, 서류 판독(추출)만. 평가서 검수·의견 초안처럼 비싼 기능은 구독자·초대 등급만 쓴다(PRD 3절).
+- 예상 단가: 추출 1~3원, 의견 초안 약 40원(1달러=1,450원 가정). 기능별 우선순위와 상세 비용은 `docs/AI_IDEAS.md` 0·2절 참고.
 
 ## 8. 광고
 

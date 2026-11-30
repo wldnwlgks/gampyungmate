@@ -47,7 +47,7 @@ ROADMAP 0-1을 진행해.
 docs/AUDIT.md의 A1, A2, A3, D1, D2, C4를 고쳐. 각 항목의 "고칠 방법"과 "완료 기준"을 그대로 따르고, 완료 기준은 테스트로 만들어.
 
 - A1: 최우선변제금 연혁은 docs/DOMAIN.md 2.5절 표를 src/data/priority-repay.json으로 옮기되 verified는 null로 둬. 표에 없는 구간은 비워 두고 화면에 "확인 필요"를 띄워. 숫자를 지어내지 마.
-- 법령·고시 값은 CLAUDE.md 2절 5번 형식(basis, effective, source, verified)으로.
+- 법령·고시 값은 CLAUDE.md 2절 6번 형식(basis, effective, source, verified)으로.
 - 끝나면 PR 설명에 감정평가사에게 확인받아야 할 값 목록을 체크리스트로 적어.
 ```
 
@@ -83,7 +83,7 @@ ROADMAP 1-2를 진행해.
 - site.config.json의 adsenseClient, adSlots, adfit 값으로 광고 자리를 채워. 값이 없으면 광고 자리를 만들지 마.
 - 등급 확인 후 free·비회원에게만 광고 스크립트를 로드(2.5초 타임아웃). pro·comp는 스크립트를 아예 불러오지 마.
 - ads.txt를 설정값으로 생성.
-- 광고 자리는 CLAUDE.md 2절 9번 규칙을 지켜. 광고 때문에 화면이 밀리지 않게 최소 높이를 잡아.
+- 광고 자리는 CLAUDE.md 2절 10번 규칙을 지켜. 광고 때문에 화면이 밀리지 않게 최소 높이를 잡아.
 - Playwright로 확인: 설정 없음 → 광고 없음, free → 광고 자리 3곳, comp → 광고 없음.
 ```
 
