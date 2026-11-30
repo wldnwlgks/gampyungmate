@@ -30,9 +30,9 @@ body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15p
 /* ---------- 사이드바 ---------- */
 nav.side{flex:none;width:248px;position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;display:flex;flex-direction:column;gap:2px;
   padding:20px 14px;border-right:1px solid var(--line);background:var(--surface)}
-.logo{display:flex;align-items:center;gap:10px;padding:4px 8px 18px;margin-bottom:8px;border-bottom:1px solid var(--line)}
-.logo img{display:block;flex:none;width:28px;height:28px}
-.logo b{font-size:1.05rem;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+.logo{display:flex;align-items:center;gap:10px;padding:20px 8px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.logo img{display:block;flex:none;width:32px;height:32px}
+.logo b{font-size:18px;font-weight:700;letter-spacing:-.01em;color:var(--accent)}
 .navgrp{margin-top:4px}
 .navgrp:first-of-type{margin-top:0}
 .navgrp+.navgrp{margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
