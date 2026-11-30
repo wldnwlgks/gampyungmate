@@ -48,6 +48,7 @@ import Base from '../../layouts/Base.astro';
           <div class="row"><span class="k">국세청 전송 기한</span><span class="v" id="iv-send">–</span></div>
         </div>
         <div class="btns"><button type="button" class="pri" id="iv-copy">발행 정보 복사</button><a href="../forms/#taxreq"><button type="button">의뢰인에게 정보 요청 양식</button></a></div>
+        <p class="note" id="iv-basis"></p>
         <p class="note">세금계산서는 공급시기에 발급하는 것이 원칙이고, 월합계 등 예외는 공급일이 속한 달의 다음 달 10일까지입니다. 전자세금계산서는 발급일 다음 날까지 국세청에 전송합니다. 공휴일 연장, 공급시기(평가서 발송일 등) 판단은 세무 담당과 확인하세요.</p>
       </div>
     </div>
@@ -63,6 +64,9 @@ import Base from '../../layouts/Base.astro';
   import { bizOk, bizFmt, calcInvoiceAmounts, type InvoiceAmountMode } from '../../lib/calc/invoice';
   import { store } from '../../store/local';
   import { getCurrentCase, caseAddress } from '../../lib/case-store';
+  import { formatBasisLine } from '../../lib/legal-basis';
+
+  ($('#iv-basis') as HTMLElement).textContent = formatBasisLine({ basis: '부가가치세법 일반 원칙(세금계산서 발급·전송 시기)', verified: null });
 
   const IVK = ['iv-bn', 'iv-name', 'iv-ceo', 'iv-mail', 'iv-addr', 'iv-up', 'iv-jm', 'iv-o-name', 'iv-o-bn', 'iv-o-ceo', 'iv-o-jm'];
   const saved = store.get<Record<string, string>>('iv') || {};

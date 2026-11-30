@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { convertArea, convertPrice } from '../../src/lib/calc/area';
 import { calcRatio } from '../../src/lib/calc/ratio';
-import { buildMonthRows, calcTimeFactor } from '../../src/lib/calc/time';
+import { buildMonthRows, calcTimeFactor, applyUnpublishedPolicy } from '../../src/lib/calc/time';
 import { calcCost } from '../../src/lib/calc/cost';
 import { calcIncome } from '../../src/lib/calc/income';
 import { calcSalesAdjustment } from '../../src/lib/calc/sales';
 import { bizOk, bizFmt, calcInvoiceAmounts } from '../../src/lib/calc/invoice';
 import { calcSheetTotals } from '../../src/lib/calc/sheet';
-import { trkCalc, ddayOf, regDd } from '../../src/lib/calc/tracker';
+import { trkCalc, ddayOf, regDd, homeTodayTiles } from '../../src/lib/calc/tracker';
 import { kor, korWon } from '../../src/lib/korean-number';
 import { PY } from '../../src/lib/format';
 
@@ -16,9 +16,22 @@ describe('면적·단가 환산', () => {
     const r = convertArea(100, 'py');
     expect(r.sqm).toBeCloseTo(100 * PY, 6);
   });
-  it('단가 환산은 프로토타입과 같은 식(v*PU[target]/PU[source])을 따른다', () => {
+
+  // AUDIT 재점검(2026-11-30): 프로토타입의 평당가 계산이 ㎡당가 × 1/PY로 거꾸로 되어 있었다.
+  // 평당가 = ㎡당가 × 400/121(약 3.305785)이 맞다.
+  it('1,250,000원/㎡ → 평당 4,132,231원', () => {
     const r = convertPrice(1_250_000, 'sqm');
-    expect(r.py).toBeCloseTo((1_250_000 * (1 / PY)) / 1, 6);
+    expect(Math.round(r.py)).toBe(4_132_231);
+    expect(r.py).toBeCloseTo(1_250_000 * PY, 6);
+  });
+  it("3.3㎡당은 3.3을 그대로 곱한 값(평당과 약 0.2% 차이)", () => {
+    const r = convertPrice(1_250_000, 'sqm');
+    expect(r['33']).toBe(1_250_000 * 3.3);
+    expect(r['33']).not.toBeCloseTo(r.py, 0);
+  });
+  it('역방향(평당 → ㎡당)도 왕복 변환이 맞는다', () => {
+    const r = convertPrice(4_132_231, 'py');
+    expect(Math.round(r.sqm)).toBe(1_250_000);
   });
 });
 
@@ -60,6 +73,47 @@ describe('시점수정', () => {
     const rows = buildMonthRows('2026-01-01', '2026-02-01');
     const res = calcTimeFactor(rows, {}, 5);
     expect(res.ok).toBe(false);
+  });
+});
+
+describe('시점수정 — 미공표 월 처리 (AUDIT A3)', () => {
+  const rows = buildMonthRows('2026-01-01', '2026-11-20'); // 11개월, 마지막 11월이 미공표라고 가정
+  const rawRates: Record<string, number> = {};
+  rows.slice(0, -1).forEach((r, i) => (rawRates[r.key] = 0.1 + i * 0.01)); // 1~10월만 입력, 11월은 빈칸
+
+  it("'그대로'(기본)는 빈칸을 건드리지 않는다", () => {
+    const { rates, estimated } = applyUnpublishedPolicy(rows, rawRates, 'none');
+    expect(estimated.size).toBe(0);
+    expect(isFinite(rates[rows[rows.length - 1].key])).toBe(false);
+  });
+
+  it('최근월 연장: 미공표 월에 바로 전 달 변동률을 넣는다', () => {
+    const last = rows[rows.length - 1].key;
+    const prevLast = rows[rows.length - 2].key;
+    const { rates, estimated } = applyUnpublishedPolicy(rows, rawRates, 'extend');
+    expect(rates[last]).toBe(rawRates[prevLast]);
+    expect(estimated.has(last)).toBe(true);
+  });
+
+  it('직전 3개월 평균', () => {
+    const last = rows[rows.length - 1].key;
+    const prev3 = rows.slice(-4, -1).map((r) => rawRates[r.key]);
+    const { rates, estimated } = applyUnpublishedPolicy(rows, rawRates, 'avg3');
+    expect(rates[last]).toBeCloseTo(prev3.reduce((s, v) => s + v, 0) / 3, 10);
+    expect(estimated.has(last)).toBe(true);
+  });
+
+  it('0% 처리', () => {
+    const last = rows[rows.length - 1].key;
+    const { rates, estimated } = applyUnpublishedPolicy(rows, rawRates, 'zero');
+    expect(rates[last]).toBe(0);
+    expect(estimated.has(last)).toBe(true);
+  });
+
+  it('정책을 적용하면 미공표 월이 있어도 calcTimeFactor가 결과를 낸다', () => {
+    const { rates } = applyUnpublishedPolicy(rows, rawRates, 'extend');
+    const res = calcTimeFactor(rows, rates, 5);
+    expect(res.ok).toBe(true);
   });
 });
 
@@ -139,6 +193,22 @@ describe('관리표', () => {
   });
   it('등록 필요 + 발급일 있으면 40일 기한', () => {
     expect(regDd('2026-11-30', { st: '발송', reg: '등록 필요', iss: '2026-11-01' })).toBe(11);
+  });
+});
+
+describe('홈 "오늘 할 일" 4칸 (AUDIT C4)', () => {
+  it('오늘 마감·이번 주 발송·등록 임박·미수를 센다', () => {
+    const tiles = homeTodayTiles('2026-11-30', [
+      { st: '현장조사', due: '2026-11-30', pd: false }, // 오늘 마감
+      { st: '현장조사', due: '2026-12-03', pd: false }, // 이번 주(3일 뒤)
+      { st: '현장조사', due: '2026-12-10', pd: false }, // 이번 주 아님(10일 뒤)
+      { st: '발송', reg: '등록 필요', iss: '2026-10-25', iv: true, amt: '100000' }, // 등록기한 4일 남음(임박) + 미수
+      { st: '입금 완료', due: '2026-11-30', pd: true }, // 입금 완료는 제외
+    ]);
+    expect(tiles.dueToday).toBe(1);
+    expect(tiles.dueThisWeek).toBe(2);
+    expect(tiles.registerSoon).toBe(1);
+    expect(tiles.receivable).toBeCloseTo(110_000, 6);
   });
 });
 

@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 ---
 
-<Base title="탁상감정·담보검토" description="추정 가액에 LTV를 곱하고 방공제·선순위 채권을 빼서 대출 가능 금액을 검토합니다.">
+<Base title="탁상감정·담보검토" description="최초 근저당 설정일 당시 시행령으로 방공제를 계산하고, LTV·선순위 채권을 반영해 대출 가능 금액을 검토합니다.">
   <section class="tool on" id="t-desk">
     <h2>탁상감정·담보검토</h2>
     <p class="lead">정식 평가 전에 의뢰인(주로 금융기관)이 묻는 "얼마까지 대출이 되나"에 답하는 약식 검토입니다. 추정 가액에 담보인정비율을 곱하고, 소액임차인 최우선변제금(방공제)과 선순위 채권을 빼서 대출 가능 금액을 계산합니다.</p>
@@ -10,7 +10,7 @@ import Base from '../../layouts/Base.astro';
       <div class="card">
         <h3>추정 가액 <span class="sample">예시값</span></h3>
         <div class="grid2">
-          <label class="f span2">추정 감정평가액<div class="inp"><input id="dk-v" inputmode="decimal" value="514,800,000" /><span class="u">원</span></div></label>
+          <label class="f span2">추정 감정평가액 (주택가액)<div class="inp"><input id="dk-v" inputmode="decimal" value="514,800,000" /><span class="u">원</span></div></label>
           <label class="f">담보인정비율 (LTV)<div class="inp"><input id="dk-ltv" inputmode="decimal" value="70" /><span class="u">%</span></div></label>
           <label class="f">선순위 채권 (채권최고액 등)<div class="inp"><input id="dk-lien" inputmode="decimal" value="0" /><span class="u">원</span></div></label>
         </div>
@@ -19,9 +19,10 @@ import Base from '../../layouts/Base.astro';
         <div class="grid2">
           <label class="f">물건 종류<div class="inp"><select id="dk-kind"><option value="home">주택</option><option value="shop">상가</option></select></div></label>
           <label class="f">지역<div class="inp"><select id="dk-reg"></select></div></label>
-          <label class="f">1건당 최우선변제금<div class="inp"><input id="dk-per" inputmode="decimal" /><span class="u">원</span></div></label>
+          <label class="f">최초 근저당 설정일 (없으면 오늘)<div class="inp"><input id="dk-mdate" type="date" /></div></label>
           <label class="f">공제 건수 (방 수·임차 호수)<div class="inp"><input id="dk-rooms" inputmode="decimal" value="1" /><span class="u">건</span></div></label>
-          <label class="f span2">확인된 실제 임차보증금 합계 (있으면)<div class="inp"><input id="dk-dep" inputmode="decimal" value="0" /><span class="u">원</span></div></label>
+          <label class="f">1건당 최우선변제금<div class="inp"><input id="dk-per" inputmode="decimal" readonly /><span class="u">원</span></div></label>
+          <label class="f">확인된 실제 임차보증금 합계 (있으면)<div class="inp"><input id="dk-dep" inputmode="decimal" value="0" /><span class="u">원</span></div></label>
         </div>
         <div class="tbl" style="margin-top:12px"><table class="ref"><thead><tr><th>지역</th><th>적용 대상 보증금</th><th>최우선변제금</th></tr></thead><tbody id="dk-rules"></tbody></table></div>
         <p class="note" id="dk-basis"></p>
@@ -38,7 +39,7 @@ import Base from '../../layouts/Base.astro';
         <div class="formula" id="dk-formula"></div>
         <div class="res" id="dk-warn" style="margin-top:8px"></div>
         <div class="btns"><button type="button" class="pri" id="dk-copy">검토 의견 복사</button></div>
-        <p class="note">LTV, 방공제 적용 방식(방 수 기준인지 실제 보증금 기준인지), 공제 건수는 금융기관마다 다릅니다. 의뢰 기관의 기준을 먼저 확인하세요. 탁상감정은 현장조사 전 약식 검토로, 정식 감정평가액과 다를 수 있다는 점을 함께 알리는 것이 좋습니다. 최우선변제금은 지금 시행령 기준만 들어 있습니다 — 최초 근저당 설정일이 오래됐다면 당시 시행령을 따로 확인하세요(확인 필요).</p>
+        <p class="note">LTV, 방공제 적용 방식(방 수 기준인지 실제 보증금 기준인지), 공제 건수는 금융기관마다 다릅니다. 의뢰 기관의 기준을 먼저 확인하세요. 탁상감정은 현장조사 전 약식 검토로, 정식 감정평가 결과에 따라 달라질 수 있습니다.</p>
       </div>
     </div>
   </section>
@@ -48,7 +49,9 @@ import Base from '../../layouts/Base.astro';
   import { $ } from '../../lib/ui';
   import { toast, copyText } from '../../lib/ui';
   import { num, won, fmt } from '../../lib/format';
-  import { calcDesk, priorityRepayTable, type PropertyKind } from '../../lib/calc/desk';
+  import { todayStr } from '../../lib/date';
+  import { calcDesk, latestPriorityRepayTable, priorityRepayLookup, type PropertyKind, type PriorityRepayTable } from '../../lib/calc/desk';
+  import { formatBasisLine } from '../../lib/legal-basis';
   import { store } from '../../store/local';
   import { getCurrentCase } from '../../lib/case-store';
 
@@ -56,28 +59,47 @@ import Base from '../../layouts/Base.astro';
     return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
   }
 
+  ($('#dk-mdate') as HTMLInputElement).value = todayStr();
+
+  let currentTable: PriorityRepayTable | null = null;
+
+  function regionOptions(kind: PropertyKind) {
+    // 지역 선택지는 항상 최신 표 기준(키·이름)으로 보여 준다. 실제 금액은 설정일 당시 표에서 찾는다.
+    return latestPriorityRepayTable(kind).regions;
+  }
+
   function dkRules(keep: boolean) {
     const kind = ($('#dk-kind') as HTMLSelectElement).value as PropertyKind;
-    const table = priorityRepayTable(kind);
+    const mdate = ($('#dk-mdate') as HTMLInputElement).value || todayStr();
+    const regions = regionOptions(kind);
     const curIdx = keep ? ($('#dk-reg') as HTMLSelectElement).value : '0';
     const sel = $('#dk-reg') as HTMLSelectElement;
-    sel.innerHTML = table.regions.map((r, i) => `<option value="${i}">${esc(r.label)}</option>`).join('');
-    sel.value = +curIdx < table.regions.length ? curIdx : '0';
-    ($('#dk-rules') as HTMLElement).innerHTML = table.regions
-      .map((r) => `<tr><td>${esc(r.label)}</td><td>${(r.depositCap / 10000).toLocaleString('ko-KR')}만원 이하</td><td class="n">${r.repay.toLocaleString('ko-KR')}원</td></tr>`)
-      .join('');
-    ($('#dk-basis') as HTMLElement).textContent = `${table.basis}(${table.effective} 시행) 기준입니다. 시행령이 바뀌면 1건당 금액을 직접 고쳐 쓰세요. 담보물권 설정일에 따라 적용 기준이 달라질 수 있습니다.`;
-    ($('#dk-per') as HTMLInputElement).value = table.regions[+sel.value].repay.toLocaleString('ko-KR');
+    sel.innerHTML = regions.map((r, i) => `<option value="${i}">${esc(r.label)}</option>`).join('');
+    sel.value = +curIdx < regions.length ? curIdx : '0';
+    const regionKey = regions[+sel.value]?.key;
+
+    currentTable = priorityRepayLookup(kind, mdate);
+    const perInput = $('#dk-per') as HTMLInputElement;
+    if (!currentTable) {
+      ($('#dk-rules') as HTMLElement).innerHTML = '<tr><td colspan="3" class="tag">이 설정일에 맞는 자료가 없습니다.</td></tr>';
+      ($('#dk-basis') as HTMLElement).innerHTML = `<span class="pill no">확인 필요</span> ${esc(mdate)} 당시 시행령 자료가 docs/DOMAIN.md에 없습니다. 숫자를 지어내지 않았습니다 — 감정평가사에게 그 시점 시행령을 확인한 뒤 1건당 최우선변제금을 직접 입력하세요.`;
+      perInput.removeAttribute('readonly');
+      perInput.value = '';
+    } else {
+      const row = currentTable.regions.find((r) => r.key === regionKey) ?? currentTable.regions[0];
+      ($('#dk-rules') as HTMLElement).innerHTML = currentTable.regions
+        .map((r) => `<tr><td>${esc(r.label)}</td><td>${(r.depositCap / 10000).toLocaleString('ko-KR')}만원 이하</td><td class="n">${r.repay.toLocaleString('ko-KR')}원</td></tr>`)
+        .join('');
+      ($('#dk-basis') as HTMLElement).textContent = formatBasisLine(currentTable) + '. 설정일이 바뀌면 적용 시행령도 자동으로 바뀝니다.';
+      perInput.setAttribute('readonly', '');
+      perInput.value = row.repay.toLocaleString('ko-KR');
+    }
     calc();
   }
   $('#dk-kind')?.addEventListener('change', () => dkRules(false));
-  $('#dk-reg')?.addEventListener('change', () => {
-    const kind = ($('#dk-kind') as HTMLSelectElement).value as PropertyKind;
-    const table = priorityRepayTable(kind);
-    ($('#dk-per') as HTMLInputElement).value = table.regions[+($('#dk-reg') as HTMLSelectElement).value].repay.toLocaleString('ko-KR');
-    calc();
-  });
-  ['dk-v', 'dk-ltv', 'dk-lien', 'dk-per', 'dk-rooms', 'dk-dep'].forEach((id) => $('#' + id)?.addEventListener('input', calc));
+  $('#dk-reg')?.addEventListener('change', () => dkRules(true));
+  $('#dk-mdate')?.addEventListener('change', () => dkRules(true));
+  ['dk-v', 'dk-ltv', 'dk-lien', 'dk-rooms', 'dk-dep'].forEach((id) => $('#' + id)?.addEventListener('input', calc));
 
   let dkText = '';
   function calc() {
@@ -96,19 +118,22 @@ import Base from '../../layouts/Base.astro';
     ($('#dk-o-avail') as HTMLElement).textContent = won(r.available);
     const ltvPct = num(($('#dk-ltv') as HTMLInputElement).value);
     const dep = num(($('#dk-dep') as HTMLInputElement).value) || 0;
+    const capLine = r.capped ? `\n소액임차인 최우선변제금 합계는 주택가액의 1/2(${won(r.halfValueCap)})을 넘지 못해 ${won(r.deductionBeforeCap)} → ${won(r.deduction)}로 줄였습니다.` : '';
     ($('#dk-formula') as HTMLElement).textContent = isFinite(r.loanAmount)
       ? `${won(num(($('#dk-v') as HTMLInputElement).value))} × ${fmt(ltvPct, 1)}% = ${won(r.loanAmount)}\n방공제 = ${
           dep > r.roomDeduction ? '실제 보증금 ' + won(dep) + ' (방공제 ' + won(r.roomDeduction) + '보다 큼)' : won(num(($('#dk-per') as HTMLInputElement).value) || 0) + ' × ' + (num(($('#dk-rooms') as HTMLInputElement).value) || 0) + '건 = ' + won(r.roomDeduction)
-        }\n대출 가능 = ${won(r.loanAmount)} − ${won(r.deduction)} − ${won(num(($('#dk-lien') as HTMLInputElement).value) || 0)} = ${won(r.available)}`
+        }${capLine}\n대출 가능 = ${won(r.loanAmount)} − ${won(r.deduction)} − ${won(num(($('#dk-lien') as HTMLInputElement).value) || 0)} = ${won(r.available)}`
       : '';
     const warn: string[] = [];
+    if (!currentTable) warn.push('최초 근저당 설정일 당시 시행령 자료가 없어 1건당 최우선변제금을 직접 확인해 입력해야 합니다.');
+    if (r.capped) warn.push('소액임차인 최우선변제금 합계가 주택가액의 1/2을 넘어 한도만큼만 공제했습니다.');
     if (($('#dk-kind') as HTMLSelectElement).value === 'home' && (num(($('#dk-rooms') as HTMLInputElement).value) || 0) <= 1)
       warn.push('다가구·다세대는 임대 가능한 방(호) 수만큼 공제하는 경우가 많습니다. 공제 건수를 확인하세요.');
     if (r.loanAmount - r.deduction - num(($('#dk-lien') as HTMLInputElement).value) < 0) warn.push('공제 후 금액이 0보다 작습니다. 담보 여력이 없습니다.');
     if (ltvPct > 80) warn.push('LTV가 80%를 넘습니다. 의뢰 기관 기준을 다시 확인하세요.');
     ($('#dk-warn') as HTMLElement).innerHTML = warn.map((w) => `<div class="row"><span class="k" style="color:var(--stamp)">${esc(w)}</span></div>`).join('');
     const regLabel = ($('#dk-reg') as HTMLSelectElement).selectedOptions[0]?.textContent || '';
-    dkText = `[탁상감정 검토]\n추정 가액: ${won(num(($('#dk-v') as HTMLInputElement).value))}\n담보인정비율: ${fmt(ltvPct, 1)}% → ${won(r.loanAmount)}\n방공제: ${won(r.deduction)} (${regLabel})\n선순위: ${won(num(($('#dk-lien') as HTMLInputElement).value) || 0)}\n대출 가능 금액(추정): ${won(r.available)}\n※ 현장조사 전 약식 검토로, 정식 감정평가 결과에 따라 달라질 수 있습니다.`;
+    dkText = `[탁상감정 검토]\n추정 가액: ${won(num(($('#dk-v') as HTMLInputElement).value))}\n담보인정비율: ${fmt(ltvPct, 1)}% → ${won(r.loanAmount)}\n방공제: ${won(r.deduction)} (${regLabel}${currentTable ? ', ' + currentTable.effective + ' 시행령' : ''}${r.capped ? ', 1/2 한도 적용' : ''})\n선순위: ${won(num(($('#dk-lien') as HTMLInputElement).value) || 0)}\n대출 가능 금액(추정): ${won(r.available)}\n※ 현장조사 전 약식 검토로, 정식 감정평가 결과에 따라 달라질 수 있습니다.`;
   }
   $('#dk-copy')?.addEventListener('click', () => copyText(dkText));
   $('#dk-pull')?.addEventListener('click', () => {

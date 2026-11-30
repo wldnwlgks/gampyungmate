@@ -4,9 +4,23 @@ import { migrateLegacyKeys } from '../store/local';
 import { migrateLegacyPhotosDb } from '../store/idb';
 import { getTracker, saveTracker, getCurrentCaseId, setCurrentCaseId, newCase, caseLabel } from '../lib/case-store';
 import { searchIndex, type SearchItem } from '../lib/search-index';
+import { shouldRemindBackup } from '../lib/backup-reminder';
+import { todayStr } from '../lib/date';
 
 migrateLegacyKeys();
 migrateLegacyPhotosDb();
+
+/* ---------- 백업 알림 (AUDIT D2) ---------- */
+(function backupReminder() {
+  if (location.pathname.endsWith('/about/')) return; // 이용 안내·백업 화면에서는 안 띄운다
+  const notice = document.getElementById('backup-notice');
+  if (!notice) return;
+  if (shouldRemindBackup(store.get<string>('lastBackupAt'), todayStr())) {
+    const base = import.meta.env.BASE_URL;
+    notice.innerHTML = `자료를 백업한 지 오래됐거나 아직 백업한 적이 없습니다. <a href="${base}about/" style="color:inherit;text-decoration:underline">이용 안내·백업</a>에서 백업 파일을 저장해 두세요.`;
+    notice.hidden = false;
+  }
+})();
 
 /* ---------- 역할별 보기 ---------- */
 let role = store.get<string>('role') || 'all';

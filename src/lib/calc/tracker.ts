@@ -54,3 +54,27 @@ export function trkCalc(todayStr: string, rows: TrackerRow[]): TrackerStats {
   });
   return { open, soon, noInvoice, receivable, registerPending };
 }
+
+export interface HomeTodayTiles {
+  dueToday: number; // 오늘 마감
+  dueThisWeek: number; // 이번 주 발송(납기가 이번 주 안, 오늘 포함 0~6일 뒤)
+  registerSoon: number; // 정보체계 등록 기한 임박(지남 포함, 7일 이내)
+  receivable: number; // 미수금
+}
+
+// 홈 상단 "오늘 할 일" 4칸. (AUDIT C4)
+export function homeTodayTiles(todayStr: string, rows: TrackerRow[]): HomeTodayTiles {
+  let dueToday = 0;
+  let dueThisWeek = 0;
+  let registerSoon = 0;
+  rows.forEach((r) => {
+    if (!r.pd) {
+      const dd = ddayOf(todayStr, r);
+      if (dd === 0) dueToday++;
+      if (dd != null && dd >= 0 && dd <= 6) dueThisWeek++;
+    }
+    const rd = regDd(todayStr, r);
+    if (rd != null && rd <= 7) registerSoon++;
+  });
+  return { dueToday, dueThisWeek, registerSoon, receivable: trkCalc(todayStr, rows).receivable };
+}

@@ -49,7 +49,8 @@ import Base from '../../layouts/Base.astro';
     const sheet = store.get<unknown[]>('sheet') || [];
     const atts = await idb.all('a');
     const tpls = await idb.all('t');
-    ($('#ab-usage') as HTMLElement).innerHTML = `<div class="row"><span class="k">관리표</span><span class="v">${trk.length}건</span></div><div class="row"><span class="k">사진대지 사진</span><span class="v">${photos.length}장 (${(bytes / 1048576).toFixed(1)}MB)</span></div><div class="row"><span class="k">명세표</span><span class="v">${sheet.length}행</span></div><div class="row"><span class="k">첨부 자료 (모든 건)</span><span class="v">${atts.length}개</span></div><div class="row"><span class="k">내 양식</span><span class="v">${tpls.length}개</span></div><div class="row"><span class="k">저장된 설정·양식</span><span class="v">${gmKeys().length}개</span></div>`;
+    const lastBackupAt = store.get<string>('lastBackupAt');
+    ($('#ab-usage') as HTMLElement).innerHTML = `<div class="row"><span class="k">관리표</span><span class="v">${trk.length}건</span></div><div class="row"><span class="k">사진대지 사진</span><span class="v">${photos.length}장 (${(bytes / 1048576).toFixed(1)}MB)</span></div><div class="row"><span class="k">명세표</span><span class="v">${sheet.length}행</span></div><div class="row"><span class="k">첨부 자료 (모든 건)</span><span class="v">${atts.length}개</span></div><div class="row"><span class="k">내 양식</span><span class="v">${tpls.length}개</span></div><div class="row"><span class="k">저장된 설정·양식</span><span class="v">${gmKeys().length}개</span></div><div class="row"><span class="k">마지막 백업</span><span class="v">${lastBackupAt || '백업한 적 없음'}</span></div>`;
   }
 
   $('#ab-backup')?.addEventListener('click', async () => {
@@ -57,7 +58,8 @@ import Base from '../../layouts/Base.astro';
     const data = await buildBackup(includePhotos);
     const { saveFile } = await import('../../store/download');
     const today = new Date().toISOString().slice(0, 10);
-    await saveFile(`감평메이트_백업_${today}.json`, JSON.stringify(data));
+    const ok = await saveFile(`감평메이트_백업_${today}.json`, JSON.stringify(data));
+    if (ok) store.set('lastBackupAt', today);
   });
 
   ($('#ab-restore') as HTMLInputElement).addEventListener('change', async (e) => {

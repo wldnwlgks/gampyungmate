@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 ---
 
-<Base title="수수료 견적" description="감정평가액 구간별 요율로 기준 수수료를 구하고, 조정률과 실비, 부가세를 더해 견적 금액을 만듭니다.">
+<Base title="수수료 견적" description="감정평가액 구간별 요율로 기준 수수료를 구하고, 조정률과 실비(과세·면세), 부가세를 더해 견적 금액을 만듭니다.">
   <section class="tool on" id="t-fee">
     <h2>수수료 견적</h2>
     <p class="lead">감정평가액 구간별 요율로 기준 수수료를 구하고, 조정률과 실비, 부가세를 더해 견적 금액을 만듭니다.</p>
@@ -14,17 +14,21 @@ import Base from '../../layouts/Base.astro';
           <label class="f">조정률 (할증·할인)<div class="inp"><input id="fe-adj" inputmode="decimal" value="100" /><span class="u">%</span></div></label>
           <label class="f">수수료 끝수<div class="inp"><select id="fe-r"><option value="none">처리 안 함</option><option value="k" selected>천원 미만 절사</option></select></div></label>
         </div>
-        <h3 style="margin-top:20px">실비</h3>
+        <h3 style="margin-top:20px">실비 <span class="tag">항목·금액·과세 여부를 직접 정합니다</span></h3>
+        <div class="tbl"><table><thead><tr><th>항목</th><th>금액(원)</th><th>과세</th><th></th></tr></thead><tbody id="fe-expenses"></tbody></table></div>
+        <div class="btns" style="margin-top:8px"><button type="button" id="fe-exp-add">실비 항목 추가</button></div>
+        <h3 style="margin-top:20px">의뢰인별 협약 프리셋</h3>
         <div class="grid2">
-          <label class="f">여비 (출장비)<div class="inp"><input class="fe-x" id="fe-x1" inputmode="decimal" value="0" /><span class="u">원</span></div></label>
-          <label class="f">물건조사비<div class="inp"><input class="fe-x" id="fe-x2" inputmode="decimal" value="0" /><span class="u">원</span></div></label>
-          <label class="f">공부발급비<div class="inp"><input class="fe-x" id="fe-x3" inputmode="decimal" value="0" /><span class="u">원</span></div></label>
-          <label class="f">기타 실비<div class="inp"><input class="fe-x" id="fe-x4" inputmode="decimal" value="0" /><span class="u">원</span></div></label>
+          <label class="f">저장된 프리셋<div class="inp"><select id="fe-preset"><option value="">(선택 안 함)</option></select></div></label>
+          <div style="display:flex;align-items:flex-end;gap:8px">
+            <button type="button" id="fe-preset-save">현재 설정 저장</button>
+            <button type="button" id="fe-preset-del">선택 프리셋 삭제</button>
+          </div>
         </div>
         <details class="tier">
           <summary>요율표 보기·수정</summary>
           <div class="tbl" style="margin-top:8px"><table><thead><tr><th>평가액 구간 (이하)</th><th>초과분 요율 (만분의)</th><th>구간 시작 수수료</th></tr></thead><tbody id="fe-tier"></tbody></table></div>
-          <p class="note">기본으로 넣은 요율(5천만원 이하 25만원, 이후 만분의 11에서 1까지 체감)은 국토교통부 「감정평가법인등의 보수에 관한 기준」을 정리한 민간 계산기 값입니다. 최신 고시와 다르면 이 표의 숫자를 고쳐 쓰세요. 고친 값은 이 브라우저에 저장됩니다.</p>
+          <p class="note" id="fe-basis"></p>
         </details>
       </div>
       <div class="card">
@@ -32,14 +36,14 @@ import Base from '../../layouts/Base.astro';
         <div class="res">
           <div class="row"><span class="k">기준 수수료</span><span class="v" id="fe-base">–</span></div>
           <div class="row"><span class="k">조정 후 수수료</span><span class="v" id="fe-fee">–</span></div>
-          <div class="row"><span class="k">실비 합계</span><span class="v" id="fe-xs">–</span></div>
-          <div class="row"><span class="k">공급가액</span><span class="v" id="fe-sup">–</span></div>
+          <div class="row"><span class="k">실비 합계(과세+면세)</span><span class="v" id="fe-xs">–</span></div>
+          <div class="row"><span class="k">공급가액(과세분)</span><span class="v" id="fe-sup">–</span></div>
           <div class="row"><span class="k">부가세 (10%)</span><span class="v" id="fe-vat">–</span></div>
           <div class="row big"><span class="k">청구 합계</span><span class="v" id="fe-tot">–</span></div>
         </div>
         <div class="formula" id="fe-formula"></div>
         <div class="btns"><button type="button" class="pri" id="fe-send">세금계산서에 금액 넣기</button><button type="button" id="fe-copy">견적 문구 복사</button></div>
-        <p class="note">조정률 범위, 실비 인정 항목, 특수 물건 할증은 고시와 계약 조건을 따르세요.</p>
+        <p class="note">조정률 범위, 실비 인정 항목, 특수 물건 할증은 고시와 계약 조건을 따르세요. 면세 실비는 부가세 계산에서 빠지고 합계에만 더해집니다.</p>
       </div>
     </div>
   </section>
@@ -47,11 +51,17 @@ import Base from '../../layouts/Base.astro';
 
 <script>
   import { $, $$ } from '../../lib/ui';
-  import { copyText } from '../../lib/ui';
+  import { toast, copyText } from '../../lib/ui';
   import { num, won } from '../../lib/format';
-  import { calcFeeQuote, feeOf, krBig, DEF_TIERS, FEE_MIN, type FeeTier } from '../../lib/calc/fee';
+  import { calcFeeQuote, feeOf, krBig, DEF_TIERS, FEE_MIN, FEE_SCHEDULE, type FeeTier, type ExpenseItem } from '../../lib/calc/fee';
+  import { formatBasisLine } from '../../lib/legal-basis';
   import { store } from '../../store/local';
+  import { getFeePresets, saveFeePreset, deleteFeePreset } from '../../store/fee-presets';
   import { getCurrentCase } from '../../lib/case-store';
+
+  function esc(s: unknown): string {
+    return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
+  }
 
   const tiers: FeeTier[] = (store.get<[number | null, number][]>('feeTiers') || DEF_TIERS.map((t) => [t[0] === Infinity ? null : t[0], t[1]])).map(
     (t) => [t[0] == null ? Infinity : t[0], t[1]]
@@ -82,10 +92,100 @@ import Base from '../../layouts/Base.astro';
       calc();
     }
   });
+  ($('#fe-basis') as HTMLElement).textContent = formatBasisLine(FEE_SCHEDULE);
 
+  /* ---------- 실비 ---------- */
+  type ExpenseRow = ExpenseItem;
+  let expenses: ExpenseRow[] = store.get<ExpenseRow[]>('feeExpenses') || [];
+  function saveExpenses() {
+    store.set('feeExpenses', expenses);
+  }
+  function drawExpenses() {
+    ($('#fe-expenses') as HTMLElement).innerHTML = expenses.length
+      ? expenses
+          .map(
+            (e, i) =>
+              `<tr data-i="${i}"><td><input class="txt" data-k="name" value="${esc(e.name)}" aria-label="실비 항목명" /></td><td><input data-k="amount" inputmode="decimal" value="${e.amount}" aria-label="금액" /></td><td style="text-align:center"><input type="checkbox" data-k="taxable" ${e.taxable ? 'checked' : ''} aria-label="과세 여부" /></td><td><button type="button" class="x" data-del="${i}">삭제</button></td></tr>`
+          )
+          .join('')
+      : '<tr><td colspan="4" class="tag">실비가 없으면 비워 두세요.</td></tr>';
+  }
+  $('#fe-exp-add')?.addEventListener('click', () => {
+    expenses.push({ name: '', amount: 0, taxable: true });
+    saveExpenses();
+    drawExpenses();
+  });
+  ($('#fe-expenses') as HTMLElement).addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    const i = +(t.closest('tr')?.getAttribute('data-i') || 0);
+    const k = t.getAttribute('data-k');
+    if (k === 'name') expenses[i].name = t.value;
+    else if (k === 'amount') expenses[i].amount = num(t.value) || 0;
+    else return;
+    saveExpenses();
+    calc();
+  });
+  ($('#fe-expenses') as HTMLElement).addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    const i = +(t.closest('tr')?.getAttribute('data-i') || 0);
+    if (t.getAttribute('data-k') === 'taxable') {
+      expenses[i].taxable = t.checked;
+      saveExpenses();
+      calc();
+    }
+  });
+  ($('#fe-expenses') as HTMLElement).addEventListener('click', (e) => {
+    const d = (e.target as HTMLElement).getAttribute('data-del');
+    if (d == null) return;
+    expenses.splice(+d, 1);
+    saveExpenses();
+    drawExpenses();
+    calc();
+  });
+
+  /* ---------- 협약 프리셋 ---------- */
+  function drawPresets() {
+    const presets = getFeePresets();
+    const sel = $('#fe-preset') as HTMLSelectElement;
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">(선택 안 함)</option>' + Object.keys(presets).map((name) => `<option value="${esc(name)}">${esc(name)}</option>`).join('');
+    if (Object.prototype.hasOwnProperty.call(presets, cur)) sel.value = cur;
+  }
+  $('#fe-preset')?.addEventListener('change', () => {
+    const name = ($('#fe-preset') as HTMLSelectElement).value;
+    if (!name) return;
+    const preset = getFeePresets()[name];
+    if (!preset) return;
+    ($('#fe-adj') as HTMLInputElement).value = String(preset.adjPct);
+    ($('#fe-r') as HTMLSelectElement).value = preset.roundMode;
+    expenses = preset.expenses.map((e) => ({ ...e }));
+    saveExpenses();
+    drawExpenses();
+    calc();
+    toast(`"${name}" 프리셋을 적용했습니다`);
+  });
+  $('#fe-preset-save')?.addEventListener('click', () => {
+    const name = prompt('의뢰인·협약 이름을 입력하세요 (예: ○○은행 협약)');
+    if (!name) return;
+    saveFeePreset(name, { adjPct: num(($('#fe-adj') as HTMLInputElement).value), roundMode: ($('#fe-r') as HTMLSelectElement).value as 'none' | 'k', expenses });
+    drawPresets();
+    ($('#fe-preset') as HTMLSelectElement).value = name;
+    toast(`"${name}" 프리셋을 저장했습니다`);
+  });
+  $('#fe-preset-del')?.addEventListener('click', () => {
+    const name = ($('#fe-preset') as HTMLSelectElement).value;
+    if (!name) {
+      toast('삭제할 프리셋을 먼저 선택하세요');
+      return;
+    }
+    deleteFeePreset(name);
+    drawPresets();
+    toast(`"${name}" 프리셋을 삭제했습니다`);
+  });
+
+  /* ---------- 계산 ---------- */
   let feeSupply = NaN;
   function calc() {
-    const expenses = ($$('.fe-x') as HTMLInputElement[]).map((x) => num(x.value) || 0);
     const r = calcFeeQuote({
       value: num(($('#fe-v') as HTMLInputElement).value),
       adjPct: num(($('#fe-adj') as HTMLInputElement).value),
@@ -101,7 +201,7 @@ import Base from '../../layouts/Base.astro';
     ($('#fe-vat') as HTMLElement).textContent = won(r.vat);
     ($('#fe-tot') as HTMLElement).textContent = won(r.total);
     ($('#fe-formula') as HTMLElement).textContent = isFinite(r.base)
-      ? `기준 수수료 ${won(r.base)} × 조정률 ${num(($('#fe-adj') as HTMLInputElement).value).toFixed(1)}% = ${won(r.fee)}\n공급가액 = 수수료 + 실비 = ${won(r.supply)}\n부가세 = 공급가액 × 10% (원 미만 절사) = ${won(r.vat)}`
+      ? `기준 수수료 ${won(r.base)} × 조정률 ${num(($('#fe-adj') as HTMLInputElement).value).toFixed(1)}% = ${won(r.fee)}\n실비 과세분 ${won(r.taxableExpenses)} + 면세분 ${won(r.nonTaxableExpenses)}\n공급가액(과세분) = 수수료 + 실비 과세분 = ${won(r.supply)}\n부가세 = 공급가액 × 10% (원 미만 절사) = ${won(r.vat)}\n청구 합계 = 공급가액 + 부가세 + 실비 면세분 = ${won(r.total)}`
       : '';
   }
   ($$('#t-fee input') as HTMLInputElement[]).forEach((el) => el.addEventListener('input', calc));
@@ -123,5 +223,7 @@ import Base from '../../layouts/Base.astro';
   );
 
   drawTiers();
+  drawExpenses();
+  drawPresets();
   calc();
 </script>

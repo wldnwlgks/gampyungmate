@@ -16,6 +16,7 @@ import Base from '../../layouts/Base.astro';
         <button type="button" id="trk-csv">CSV로 저장</button>
       </div>
       <div class="tbl"><table class="trk"><thead><tr><th>접수일</th><th>의뢰인</th><th>물건·소재지</th><th>목적</th><th>담당</th><th>단계</th><th>납기</th><th>D-day</th><th>공급가액(원)</th><th>계산서</th><th>입금</th><th>발급일</th><th>정보체계 등록</th><th></th></tr></thead><tbody id="trk-body"></tbody></table></div>
+      <p class="note" id="trk-basis"></p>
       <p class="note">발급일을 넣으면 원본 보존기한(발급일부터 5년, 관련 서류 2년)과, 등록 대상(보상 등)인 경우 감정평가 정보체계 등록기한(발급일부터 40일)을 계산합니다. 처음 보이는 두 줄은 예시입니다. 지우고 실제 건을 넣으세요. 이 표는 지금 쓰는 브라우저에만 저장되어 다른 직원과 공유되지 않습니다.</p>
     </div>
   </section>
@@ -28,6 +29,12 @@ import Base from '../../layouts/Base.astro';
   import { todayStr, ymd, krDate } from '../../lib/date';
   import { STAGES, ddayOf, regDd, trkCalc, type RegStatus } from '../../lib/calc/tracker';
   import { getTracker, saveTracker, type CaseRecord } from '../../lib/case-store';
+  import { formatBasisLine } from '../../lib/legal-basis';
+
+  ($('#trk-basis') as HTMLElement).textContent = formatBasisLine({
+    basis: '감정평가 및 감정평가사에 관한 법률 제6조 제3항·제9조, 같은 법 시행규칙 제3조·제5조',
+    verified: '확인됨',
+  });
 
   const REGS: RegStatus[] = ['대상 아님', '등록 필요', '등록 완료'];
   const today = todayStr();

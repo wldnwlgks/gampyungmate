@@ -13,6 +13,99 @@
     ]
   },
   {
+    "kind": "home",
+    "effective": "2021-05-11",
+    "basis": "주택임대차보호법 시행령",
+    "source": null,
+    "verified": null,
+    "regions": [
+      { "key": "seoul", "label": "서울특별시", "includes": [], "depositCap": 150000000, "repay": 50000000 },
+      { "key": "capital", "label": "과밀억제권역(서울 제외)", "includes": [], "depositCap": 130000000, "repay": 43000000 },
+      { "key": "metro", "label": "광역시(과밀억제권역·군 제외)", "includes": [], "depositCap": 70000000, "repay": 23000000 },
+      { "key": "etc", "label": "그 밖의 지역", "includes": [], "depositCap": 60000000, "repay": 20000000 }
+    ]
+  },
+  {
+    "kind": "home",
+    "effective": "2018-09-18",
+    "basis": "주택임대차보호법 시행령",
+    "source": null,
+    "verified": null,
+    "regions": [
+      { "key": "seoul", "label": "서울특별시", "includes": [], "depositCap": 110000000, "repay": 37000000 },
+      { "key": "capital", "label": "과밀억제권역(서울 제외)", "includes": [], "depositCap": 100000000, "repay": 34000000 },
+      { "key": "metro", "label": "광역시(과밀억제권역·군 제외)", "includes": [], "depositCap": 60000000, "repay": 20000000 },
+      { "key": "etc", "label": "그 밖의 지역", "includes": [], "depositCap": 50000000, "repay": 17000000 }
+    ]
+  },
+  {
+    "kind": "home",
+    "effective": "2016-03-31",
+    "basis": "주택임대차보호법 시행령",
+    "source": null,
+    "verified": null,
+    "regions": [
+      { "key": "seoul", "label": "서울특별시", "includes": [], "depositCap": 100000000, "repay": 34000000 },
+      { "key": "capital", "label": "과밀억제권역(서울 제외)", "includes": [], "depositCap": 80000000, "repay": 27000000 },
+      { "key": "metro", "label": "광역시(과밀억제권역·군 제외)", "includes": [], "depositCap": 60000000, "repay": 20000000 },
+      { "key": "etc", "label": "그 밖의 지역", "includes": [], "depositCap": 50000000, "repay": 17000000 }
+    ]
+  },
+  {
+    "kind": "home",
+    "effective": "2014-01-01",
+    "basis": "주택임대차보호법 시행령",
+    "source": null,
+    "verified": null,
+    "regions": [
+      { "key": "seoul", "label": "서울특별시", "includes": [], "depositCap": 95000000, "repay": 32000000 },
+      { "key": "capital", "label": "과밀억제권역(서울 제외)", "includes": [], "depositCap": 80000000, "repay": 27000000 },
+      { "key": "metro", "label": "광역시(과밀억제권역·군 제외)", "includes": [], "depositCap": 60000000, "repay": 20000000 },
+      { "key": "etc", "label": "그 밖의 지역", "includes": [], "depositCap": 45000000, "repay": 15000000 }
+    ]
+  },
+  {
+    "kind": "home",
+    "effective": "2010-07-26",
+    "basis": "주택임대차보호법 시행령",
+    "source": null,
+    "verified": null,
+    "regions": [
+      { "key": "seoul", "label": "서울특별시", "includes": [], "depositCap": 75000000, "repay": 25000000 },
+      { "key": "capital", "label": "과밀억제권역(서울 제외)", "includes": [], "depositCap": 65000000, "repay": 22000000 },
+      { "key": "metro", "label": "광역시(과밀억제권역·군 제외)", "includes": [], "depositCap": 55000000, "repay": 19000000 },
+      { "key": "etc", "label": "그 밖의 지역", "includes": [], "depositCap": 40000000, "repay": 14000000 }
+    ]
+  },
+  {
+    "kind": "home",
+    "effective": "2008-08-21",
+    "basis": "주택임대차보호법 시행령",
+    "source": null,
+    "verified": null,
+    "note": "이 시행일에는 서울이 과밀억제권역과 같은 구간으로 묶여 있었다(DOMAIN.md 2.5절).",
+    "regions": [
+      { "key": "seoul", "label": "서울특별시(과밀억제권역에 포함)", "includes": [], "depositCap": 60000000, "repay": 20000000 },
+      { "key": "capital", "label": "과밀억제권역", "includes": [], "depositCap": 60000000, "repay": 20000000 },
+      { "key": "metro", "label": "광역시(과밀억제권역·군 제외)", "includes": [], "depositCap": 50000000, "repay": 17000000 },
+      { "key": "etc", "label": "그 밖의 지역", "includes": [], "depositCap": 40000000, "repay": 14000000 }
+    ]
+  },
+  {
+    "kind": "home",
+    "effective": "2001-09-15",
+    "basis": "주택임대차보호법 시행령",
+    "source": null,
+    "verified": null,
+    "note": "이 시행일에는 서울이 과밀억제권역과 같은 구간으로 묶여 있었다(DOMAIN.md 2.5절).",
+    "regions": [
+      { "key": "seoul", "label": "서울특별시(과밀억제권역에 포함)", "includes": [], "depositCap": 40000000, "repay": 16000000 },
+      { "key": "capital", "label": "과밀억제권역", "includes": [], "depositCap": 40000000, "repay": 16000000 },
+      { "key": "metro", "label": "광역시(과밀억제권역·군 제외)", "includes": [], "depositCap": 35000000, "repay": 14000000 },
+      { "key": "etc", "label": "그 밖의 지역", "includes": [], "depositCap": 30000000, "repay": 12000000 }
+    ]
+  },
+  {
     "kind": "shop",
     "effective": "2014-01-01",
     "basis": "상가건물 임대차보호법 시행령",

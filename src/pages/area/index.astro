@@ -62,7 +62,7 @@ const PY = 400 / 121;
 <script>
   import { $ } from '../../lib/ui';
   import { num, won, plain } from '../../lib/format';
-  import { AREA_FACTOR, PRICE_FACTOR, convertArea, convertPrice, type AreaUnit, type PriceUnit } from '../../lib/calc/area';
+  import { AREA_FACTOR, PRICE_AREA_FACTOR, convertArea, convertPrice, type AreaUnit, type PriceUnit } from '../../lib/calc/area';
 
   const AREA_DECIMALS: Record<AreaUnit, number> = { sqm: 2, py: 2, ha: 4, db: 4, jb: 4, km: 6 };
 
@@ -85,12 +85,12 @@ const PY = 400 / 121;
   function priceFrom(k: PriceUnit) {
     const v = num(($('#p-' + k) as HTMLInputElement).value);
     const out = convertPrice(v, k);
-    (Object.keys(PRICE_FACTOR) as PriceUnit[]).forEach((j) => {
+    (Object.keys(PRICE_AREA_FACTOR) as PriceUnit[]).forEach((j) => {
       if (j !== k) ($('#p-' + j) as HTMLInputElement).value = isFinite(v) ? plain(out[j], 0) : '';
     });
     areaTotal();
   }
-  (Object.keys(PRICE_FACTOR) as PriceUnit[]).forEach((k) => $('#p-' + k)?.addEventListener('input', () => priceFrom(k)));
+  (Object.keys(PRICE_AREA_FACTOR) as PriceUnit[]).forEach((k) => $('#p-' + k)?.addEventListener('input', () => priceFrom(k)));
 
   areaFrom('sqm');
   priceFrom('sqm');

@@ -30,8 +30,9 @@ import Base from '../../layouts/Base.astro';
       </div>
       <div class="card">
         <h3>기재사항 점검</h3>
+        <p class="note" id="rp-basis"></p>
         <div id="rp-c1"></div>
-        <p class="note">「감정평가에 관한 규칙」 제13조 제2항(기재사항 13개), 제3항(산출근거에 넣을 내용), 제4항(표지 제목)을 원문 순서대로 옮겼습니다. 해당 없는 항목은 체크하고 넘어가세요.</p>
+        <p class="note">제2항(기재사항 13개), 제3항(산출근거에 넣을 내용), 제4항(표지 제목)을 원문 순서대로 옮겼습니다. 해당 없는 항목은 체크하고 넘어가세요.</p>
         <h3 style="margin-top:20px">발송 전 점검</h3>
         <div id="rp-c2"></div>
         <div class="btns"><button type="button" id="rp-reset">체크 모두 해제</button></div>
@@ -49,9 +50,11 @@ import Base from '../../layouts/Base.astro';
   import { store } from '../../store/local';
   import { getCurrentCase, caseAddress } from '../../lib/case-store';
   import reportItems from '../../data/report-items.json' with { type: 'json' };
+  import { formatBasisLine } from '../../lib/legal-basis';
 
   const RC1: string[] = [...reportItems.required, ...reportItems.ifApplicable];
   const RC2: string[] = reportItems.preSendChecklist;
+  ($('#rp-basis') as HTMLElement).textContent = formatBasisLine(reportItems);
 
   function esc(s: unknown): string {
     return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
