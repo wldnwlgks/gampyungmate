@@ -1,11 +1,11 @@
 ---
 import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
 ---
 
 <Base title="세금계산서" description="사업자등록번호 형식 확인, 공급가액·세액 계산, 발급·전송 기한을 한 번에 정리합니다.">
   <section class="tool on" id="t-invoice">
-    <h2>세금계산서 발행 정보</h2>
-    <p class="lead">홈택스나 회계 프로그램에 옮겨 적을 내용을 한 번에 정리합니다. 사업자등록번호 형식을 바로 확인하고, 공급가액과 세액을 어느 쪽에서든 계산합니다.</p>
+    <PageHead routeKey="invoice" title="세금계산서 발행 정보" lead="홈택스나 회계 프로그램에 옮겨 적을 내용을 한 번에 정리합니다. 사업자등록번호 형식을 바로 확인하고, 공급가액과 세액을 어느 쪽에서든 계산합니다." />
     <div class="panel">
       <div class="card">
         <h3>공급받는 자 (의뢰인)</h3>

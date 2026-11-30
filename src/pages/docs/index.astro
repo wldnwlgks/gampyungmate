@@ -1,12 +1,12 @@
 ---
 import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
 import { SITE_LINKS, DOCS_WHERE } from '../../lib/search-index';
 ---
 
 <Base title="서류 발급처·자주 쓰는 사이트" description="등기부, 대장, 토지이용계획, 실거래가 등 자료 조사에 쓰는 사이트 모음.">
   <section class="tool on" id="t-docs">
-    <h2>서류 발급처·자주 쓰는 사이트</h2>
-    <p class="lead">공부서류 발급과 가격자료 조사에 쓰는 사이트입니다. 누르면 새 탭에서 열립니다.</p>
+    <PageHead routeKey="docs" title="서류 발급처·자주 쓰는 사이트" lead="공부서류 발급과 가격자료 조사에 쓰는 사이트입니다. 누르면 새 탭에서 열립니다." />
     <div class="card" style="margin-bottom:16px">
       <h3>어떤 서류를 어디서 떼나</h3>
       <div class="tbl">

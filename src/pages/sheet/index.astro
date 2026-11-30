@@ -1,11 +1,11 @@
 ---
 import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
 ---
 
 <Base title="감정평가명세표" description="물건별 공부·사정 면적과 단가로 금액과 합계, 한글 금액을 계산합니다.">
   <section class="tool on" id="t-sheet">
-    <h2>감정평가명세표</h2>
-    <p class="lead">물건별로 공부 면적과 사정 면적, 단가를 넣으면 금액과 합계, 한글 금액을 계산합니다. 엑셀에 붙여넣거나 CSV 파일로 저장할 수 있습니다.</p>
+    <PageHead routeKey="sheet" title="감정평가명세표" lead="물건별로 공부 면적과 사정 면적, 단가를 넣으면 금액과 합계, 한글 금액을 계산합니다. 엑셀에 붙여넣거나 CSV 파일로 저장할 수 있습니다." />
     <div class="card" style="margin-bottom:16px">
       <div class="drop" id="sh-paste-zone" tabindex="0" role="textbox" aria-label="표 붙여넣기 영역">여기를 클릭하고 엑셀·한글·웹 표를 Ctrl+V로 붙여넣으세요. 지번만 줄줄이 붙여넣어도 행이 생깁니다.</div>
       <div id="sh-preview" hidden style="margin-top:12px">

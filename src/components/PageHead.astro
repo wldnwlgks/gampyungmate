@@ -5,9 +5,10 @@ import type { RouteKey } from '../routes';
 export interface Props {
   routeKey: RouteKey;
   title: string;
-  lead: string;
+  lead?: string;
+  badge?: string;
 }
-const { routeKey, title, lead } = Astro.props;
+const { routeKey, title, lead, badge } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const group = groupOf(routeKey);
 const isHome = routeKey === 'home';
@@ -28,5 +29,5 @@ const isHome = routeKey === 'home';
     </>
   )}
 </nav>
-<h2>{title}</h2>
-<p class="lead">{lead}</p>
+<h2>{title} {badge && <span class="sample">{badge}</span>}</h2>
+{Astro.slots.has('lead') ? <p class="lead"><slot name="lead" /></p> : <p class="lead">{lead}</p>}

@@ -1,11 +1,11 @@
 ---
 import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
 ---
 
 <Base title="소개·이용 안내·백업" description="감평메이트 소개, 자료 저장 방식, 백업 파일 저장·불러오기, 근거와 한계를 안내합니다.">
   <section class="tool on" id="t-about">
-    <h2>소개·이용 안내·백업</h2>
-    <p class="lead">이 사이트를 쓰기 전에 알아 두면 좋은 내용과, 입력한 자료를 다른 컴퓨터로 옮기는 방법입니다.</p>
+    <PageHead routeKey="about" title="소개·이용 안내·백업" lead="이 사이트를 쓰기 전에 알아 두면 좋은 내용과, 입력한 자료를 다른 컴퓨터로 옮기는 방법입니다." />
     <div class="card" style="margin-bottom:16px">
       <h3>감평메이트는 무엇인가요</h3>
       <p style="margin:0">감정평가사와 보조 직원이 매일 쓰는 업무 도우미입니다. 평가서 작성 프로그램을 대신하지 않고, 그 앞뒤로 손이 많이 가는 일 — 건 정보 정리, 수수료·시점수정 같은 계산 검산, 사진대지·명세표·사무소 양식 채우기 — 을 줄여 줍니다. 지금은 10~20명과 함께 3개월 동안 무료로 실무성을 검증하는 단계(0~1단계)이고, 검증이 끝나면 광고와 유료 구독으로 운영비를 충당할 계획입니다.</p>

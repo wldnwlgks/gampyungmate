@@ -1,11 +1,11 @@
 ---
 import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
 ---
 
 <Base title="수수료 견적" description="감정평가액 구간별 요율로 기준 수수료를 구하고, 조정률과 실비(과세·면세), 부가세를 더해 견적 금액을 만듭니다.">
   <section class="tool on" id="t-fee">
-    <h2>수수료 견적</h2>
-    <p class="lead">감정평가액 구간별 요율로 기준 수수료를 구하고, 조정률과 실비, 부가세를 더해 견적 금액을 만듭니다.</p>
+    <PageHead routeKey="fee" title="수수료 견적" lead="감정평가액 구간별 요율로 기준 수수료를 구하고, 조정률과 실비, 부가세를 더해 견적 금액을 만듭니다." />
     <div class="panel">
       <div class="card">
         <h3>평가액과 조정</h3>

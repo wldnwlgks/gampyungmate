@@ -1,11 +1,11 @@
 ---
 import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
 ---
 
 <Base title="사진대지" description="현장 사진을 분류하고 설명을 붙여 A4 사진대지로 배치한 뒤 PDF로 저장합니다.">
   <section class="tool on" id="t-photos">
-    <h2>사진대지</h2>
-    <p class="lead">현장 사진을 올리면 촬영일과 위치 정보를 읽어 오고, 분류와 설명을 붙여 A4 사진대지로 배치합니다. 끝나면 PDF로 저장하세요. 휴대폰에서는 '카메라로 찍기'로 현장에서 바로 추가할 수 있습니다.</p>
+    <PageHead routeKey="photos" title="사진대지" lead="현장 사진을 올리면 촬영일과 위치 정보를 읽어 오고, 분류와 설명을 붙여 A4 사진대지로 배치합니다. 끝나면 PDF로 저장하세요. 휴대폰에서는 '카메라로 찍기'로 현장에서 바로 추가할 수 있습니다." />
     <div class="card" style="margin-bottom:16px">
       <div class="grid3">
         <label class="f">제목<div class="inp"><input id="ph-title" value="사 진 대 지" style="font-family:var(--sans)" /></div></label>

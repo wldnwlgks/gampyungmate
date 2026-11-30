@@ -1,11 +1,15 @@
 ---
 import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
 ---
 
 <Base title="내 문구집" description="자주 쓰는 평가의견·안내 문구를 저장해 태그로 찾고, {{필드}}를 자동으로 채워 복사합니다.">
   <section class="tool on" id="t-phrases">
-    <h2>내 문구집</h2>
-    <p class="lead">기타의견·평가 의견은 법인 표준 문구를 조금씩 바꿔 쓰는 경우가 많습니다. 자주 쓰는 문구를 저장해 두고, {`{{소재지}}`}처럼 자리표시자를 넣으면 작업 중인 건의 정보로 채워서 복사합니다. 이 브라우저에만 저장되고 백업 파일에 포함됩니다.</p>
+    <PageHead
+      routeKey="phrases"
+      title="내 문구집"
+      lead="기타의견·평가 의견은 법인 표준 문구를 조금씩 바꿔 쓰는 경우가 많습니다. 자주 쓰는 문구를 저장해 두고, {{소재지}}처럼 자리표시자를 넣으면 작업 중인 건의 정보로 채워서 복사합니다. 이 브라우저에만 저장되고 백업 파일에 포함됩니다."
+    />
     <div class="card" style="margin-bottom:16px">
       <div class="grid2">
         <label class="f">검색<div class="inp"><input id="ph2-q" type="search" placeholder="제목·본문·태그로 찾기" aria-label="문구 검색" /></div></label>
