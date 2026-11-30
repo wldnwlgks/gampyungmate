@@ -2,7 +2,7 @@
 import '../styles/global.css';
 import { siteConfig, siteUrl } from '../site-config';
 import { NAV_GROUPS } from '../lib/nav-groups';
-import { iconSvg, logoMark } from '../lib/icons';
+import { iconSvg } from '../lib/icons';
 import { ROUTES } from '../routes';
 
 export interface Props {
@@ -25,15 +25,19 @@ const pageTitle = title === siteConfig.siteName ? title : `${title} · ${siteCon
 <meta property="og:title" content={pageTitle} />
 <meta property="og:description" content={description} />
 <meta property="og:url" content={canonical} />
+<meta property="og:image" content={siteUrl('brand/og-image.png')} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <link rel="icon" href={`${base}favicon.svg`} />
+<link rel="apple-touch-icon" href={`${base}apple-touch-icon.png`} />
 <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@latest/dist/web/variable/pretendard-dynamic-subset.css" />
 </head>
 <body>
 <div class="wrap">
   <nav class="side" aria-label="도구 목록" id="side-nav">
     <div class="logo">
-      <Fragment set:html={logoMark(28)} />
+      <img src={`${base}brand/logo-icon.png`} width="28" height="28" alt="" />
       <b>감평메이트</b>
     </div>
     <a href={`${base}`} class="nav-home" data-r="as"><Fragment set:html={iconSvg('home')} />홈 대시보드</a>

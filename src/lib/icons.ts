@@ -1,6 +1,7 @@
 // 직접 그린 단색 라인 아이콘(24x24, stroke 1.75). 제3자 아이콘 세트를 쓰지 않는다.
-// 그룹 7개(홈·5개 업무 그룹·안내) + 로고 심볼 + 사이드바 토글(햄버거)만 둔다 —
+// 그룹 7개(홈·5개 업무 그룹·안내) + 사이드바 토글(햄버거)만 둔다 —
 // 그룹 안 개별 도구는 텍스트만 쓴다(Linear 사이드바와 같은 1depth 아이콘 방식).
+// 사이드바 맨 위 로고는 public/brand/logo-icon.png(제공된 앱 아이콘)를 쓴다.
 
 export type IconKey = 'home' | 'case' | 'calc' | 'write' | 'settle' | 'data' | 'about' | 'menu' | 'search';
 
@@ -18,12 +19,4 @@ const ICONS: Record<IconKey, string> = {
 
 export function iconSvg(name: IconKey, size = 20): string {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
-}
-
-// 사이드바 맨 위 제품 심볼 — 문서 모서리를 접은 모양 위에 확인 체크를 둔 단순 도형(직접 그림).
-export function logoMark(size = 26): string {
-  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <rect x="3" y="3" width="18" height="18" rx="5" fill="var(--accent)"/>
-    <path d="M8 12.5 11 15.5 16.5 9" stroke="var(--accent-ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  </svg>`;
 }
