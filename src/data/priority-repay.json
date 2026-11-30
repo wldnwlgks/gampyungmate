@@ -1,0 +1,28 @@
+[
+  {
+    "kind": "home",
+    "effective": "2023-02-21",
+    "basis": "주택임대차보호법 시행령",
+    "source": null,
+    "verified": null,
+    "regions": [
+      { "key": "seoul", "label": "서울특별시", "includes": [], "depositCap": 165000000, "repay": 55000000 },
+      { "key": "capital", "label": "과밀억제권역(서울 제외), 세종·용인·화성·김포", "includes": ["세종", "용인", "화성", "김포"], "depositCap": 145000000, "repay": 48000000 },
+      { "key": "metro", "label": "광역시(과밀억제권역·군 제외), 안산·광주·파주·이천·평택", "includes": ["안산", "광주", "파주", "이천", "평택"], "depositCap": 85000000, "repay": 28000000 },
+      { "key": "etc", "label": "그 밖의 지역", "includes": [], "depositCap": 75000000, "repay": 25000000 }
+    ]
+  },
+  {
+    "kind": "shop",
+    "effective": "2014-01-01",
+    "basis": "상가건물 임대차보호법 시행령",
+    "source": null,
+    "verified": null,
+    "regions": [
+      { "key": "seoul", "label": "서울특별시", "includes": [], "depositCap": 65000000, "repay": 22000000 },
+      { "key": "capital", "label": "과밀억제권역(서울 제외)", "includes": [], "depositCap": 55000000, "repay": 19000000 },
+      { "key": "metro", "label": "광역시(과밀억제권역·군 제외), 안산·용인·김포·광주", "includes": ["안산", "용인", "김포", "광주"], "depositCap": 38000000, "repay": 13000000 },
+      { "key": "etc", "label": "그 밖의 지역", "includes": [], "depositCap": 30000000, "repay": 10000000 }
+    ]
+  }
+]
