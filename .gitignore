@@ -3,6 +3,12 @@ dist/
 # generated types
 .astro/
 
+# Playwright(e2e) 결과물
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
 # dependencies
 node_modules/
 
