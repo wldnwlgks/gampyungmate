@@ -1,0 +1,195 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="참고용 기본 양식·체크리스트" description="자료요청 목록, 현장조사 체크리스트 등 사무소 양식이 없을 때 쓰는 샘플입니다.">
+  <section class="tool on" id="t-forms">
+    <h2>참고용 기본 양식·체크리스트 <span class="sample">샘플</span></h2>
+    <p class="lead">
+      사무소 양식이 없을 때 참고로 쓰는 기본 양식입니다. 사무소 양식이 있다면 <a href="../case/" style="color:var(--accent)">내 양식 채우기</a>에 올려 쓰는 편이 빠릅니다.
+      입력한 내용은 이 브라우저에만 임시 저장되고, '텍스트로 복사'로 한글·워드·엑셀에 붙여넣을 수 있습니다. 표는 탭으로 구분되어 엑셀에 그대로 붙습니다.
+    </p>
+    <div class="forms">
+      <div class="flist" id="f-list" role="group" aria-label="양식 목록"></div>
+      <div>
+        <div class="doc" id="f-doc"></div>
+        <div class="btns"><button type="button" class="pri" id="f-copy">텍스트로 복사</button><button type="button" id="f-reset">입력 내용 지우기</button></div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { $ } from '../../lib/ui';
+  import { toast, copyText } from '../../lib/ui';
+  import { num } from '../../lib/format';
+  import { store } from '../../store/local';
+  import { FORMS, type FormItem } from '../../lib/forms-data';
+
+  function esc(s: unknown): string {
+    return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
+  }
+
+  const hashId = (location.hash || '').slice(1);
+  let cur = hashId && FORMS.find((f) => f.id === hashId) ? hashId : store.get<string>('formId') || 'req';
+  if (!FORMS.find((f) => f.id === cur)) cur = 'req';
+  const vals: Record<string, Record<string, any>> = store.get('formVals') || {};
+  const save = () => store.set('formVals', vals);
+
+  function V(): Record<string, any> {
+    return vals[cur] || (vals[cur] = {});
+  }
+
+  function drawList() {
+    ($('#f-list') as HTMLElement).innerHTML = FORMS.map((f) => `<button type="button" aria-pressed="${f.id === cur}" data-f="${f.id}">${esc(f.name)}<span>${esc(f.desc)}</span></button>`).join('');
+  }
+  ($('#f-list') as HTMLElement).addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('button');
+    if (!b) return;
+    cur = b.getAttribute('data-f') || cur;
+    store.set('formId', cur);
+    history.replaceState(null, '', '#' + cur);
+    drawList();
+    drawDoc();
+  });
+
+  function drawDoc() {
+    const f = FORMS.find((x) => x.id === cur)!;
+    const v = V();
+    let h = `<h3>${esc(f.title)}</h3><p class="sub">샘플 양식 · 소속 법인 서식에 맞게 수정해 사용</p>`;
+    f.items.forEach((it: FormItem) => {
+      if (it.t === 'h') h += `<h4>${esc(it.l)}</h4>`;
+      else if (it.t === 'text' || it.t === 'date')
+        h += `<label class="fld"><span>${esc(it.l)}</span><input id="fv-${cur}-${it.k}" type="${it.t}" data-k="${it.k}" value="${esc(v[it.k])}" /></label>`;
+      else if (it.t === 'select')
+        h += `<label class="fld"><span>${esc(it.l)}</span><select id="fv-${cur}-${it.k}" data-k="${it.k}"><option value="">선택</option>${it.opts
+          .map((o) => `<option ${v[it.k] === o ? 'selected' : ''}>${esc(o)}</option>`)
+          .join('')}</select></label>`;
+      else if (it.t === 'area') h += `<h4>${esc(it.l)}</h4><textarea id="fv-${cur}-${it.k}" data-k="${it.k}" aria-label="${esc(it.l)}">${esc(v[it.k])}</textarea>`;
+      else if (it.t === 'check') {
+        const c = v[it.k] || [];
+        h += it.list.map((s, i) => `<label class="chk"><input type="checkbox" data-c="${it.k}" data-i="${i}" ${c[i] ? 'checked' : ''} /><span>${esc(s)}</span></label>`).join('');
+      } else if (it.t === 'table') {
+        const rows = v[it.k] || (v[it.k] = [Array(it.cols.length).fill(''), Array(it.cols.length).fill(''), Array(it.cols.length).fill('')]);
+        h +=
+          `<h4>임대 현황</h4><div class="tbl"><table><thead><tr>${it.cols.map((c) => `<th>${esc(c)}</th>`).join('')}<th></th></tr></thead><tbody>` +
+          rows
+            .map(
+              (r: string[], ri: number) =>
+                `<tr>${it.cols
+                  .map((c, ci) => `<td><input ${it.num.includes(ci) ? 'inputmode="decimal"' : 'class="txt"'} data-t="${it.k}" data-r="${ri}" data-c="${ci}" value="${esc(r[ci])}" aria-label="${esc(c)}" /></td>`)
+                  .join('')}<td><button type="button" class="x" data-delr="${ri}">삭제</button></td></tr>`
+            )
+            .join('') +
+          `</tbody><tfoot><tr>${it.cols.map((_c, ci) => `<td class="n" data-sum="${ci}">${ci === 0 ? '합계' : ''}</td>`).join('')}<td></td></tr></tfoot></table></div><div class="btns"><button type="button" data-addr="${it.k}">행 추가</button></div>`;
+      } else if (it.t === 'snips') {
+        h += it.list.map(([k, s], i) => `<div class="snip"><b>${esc(k)}</b><p>${esc(s)}</p><button type="button" class="x" data-snip="${i}">이 문구 복사</button></div>`).join('');
+      }
+    });
+    ($('#f-doc') as HTMLElement).innerHTML = h;
+    sums();
+    ($('#f-reset') as HTMLElement).hidden = f.id === 'phr';
+    ($('#f-copy') as HTMLElement).hidden = f.id === 'phr';
+  }
+
+  function sums() {
+    const f = FORMS.find((x) => x.id === cur)!;
+    const it = f.items.find((i) => i.t === 'table');
+    if (!it || it.t !== 'table') return;
+    const rows: string[][] = V()[it.k] || [];
+    it.sum.forEach((ci) => {
+      const s = rows.reduce((p, r) => p + (num(r[ci]) || 0), 0);
+      const el = document.querySelector(`[data-sum="${ci}"]`) as HTMLElement | null;
+      if (el) el.textContent = s.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
+    });
+  }
+
+  ($('#f-doc') as HTMLElement).addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    const v = V();
+    const k = t.getAttribute('data-k');
+    const c = t.getAttribute('data-c');
+    const tk = t.getAttribute('data-t');
+    if (k) v[k] = t.value;
+    else if (c != null && t.type === 'checkbox') (v[c] = v[c] || [])[+(t.getAttribute('data-i') || 0)] = t.checked;
+    else if (tk) {
+      v[tk][+(t.getAttribute('data-r') || 0)][+(c || 0)] = t.value;
+      sums();
+    }
+    save();
+  });
+  ($('#f-doc') as HTMLElement).addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    const c = t.getAttribute('data-c');
+    if (t.type === 'checkbox' && c != null) {
+      (V()[c] = V()[c] || [])[+(t.getAttribute('data-i') || 0)] = t.checked;
+      save();
+    }
+  });
+  ($('#f-doc') as HTMLElement).addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    const v = V();
+    const addr = t.getAttribute('data-addr');
+    const delr = t.getAttribute('data-delr');
+    const snip = t.getAttribute('data-snip');
+    const f = FORMS.find((x) => x.id === cur)!;
+    if (addr) {
+      const it = f.items.find((i) => i.t === 'table');
+      if (it && it.t === 'table') {
+        v[it.k].push(Array(it.cols.length).fill(''));
+        save();
+        drawDoc();
+      }
+    } else if (delr != null) {
+      const it = f.items.find((i) => i.t === 'table');
+      if (it && it.t === 'table') {
+        v[it.k].splice(+delr, 1);
+        save();
+        drawDoc();
+      }
+    } else if (snip != null) {
+      const it = f.items[0];
+      if (it.t === 'snips') copyText(it.list[+snip][1]);
+    }
+  });
+
+  function formText(): string {
+    const f = FORMS.find((x) => x.id === cur)!;
+    const v = V();
+    const L: string[] = [f.title, ''];
+    f.items.forEach((it) => {
+      if (it.t === 'h') L.push('', '[' + it.l + ']');
+      else if (it.t === 'text' || it.t === 'date' || it.t === 'select') L.push(`${it.l}: ${v[it.k] || ''}`);
+      else if (it.t === 'area') L.push('', '[' + it.l + ']', v[it.k] || '');
+      else if (it.t === 'check') {
+        const c = v[it.k] || [];
+        it.list.forEach((s, i) => L.push(`${c[i] ? '☑' : '☐'} ${s}`));
+      } else if (it.t === 'table') {
+        L.push('', it.cols.join('\t'));
+        (v[it.k] || []).forEach((r: string[]) => L.push(r.join('\t')));
+      }
+    });
+    return L.join('\n');
+  }
+  $('#f-copy')?.addEventListener('click', () => copyText(formText()));
+  $('#f-reset')?.addEventListener('click', function (this: HTMLButtonElement) {
+    if (this.dataset.armed) {
+      delete vals[cur];
+      save();
+      drawDoc();
+      this.textContent = '입력 내용 지우기';
+      delete this.dataset.armed;
+      toast('지웠습니다');
+    } else {
+      this.dataset.armed = '1';
+      this.textContent = '한 번 더 누르면 지웁니다';
+      setTimeout(() => {
+        this.textContent = '입력 내용 지우기';
+        delete this.dataset.armed;
+      }, 3000);
+    }
+  });
+
+  drawList();
+  drawDoc();
+</script>

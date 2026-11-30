@@ -1,0 +1,145 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="진행·수금 관리표" description="접수한 건을 단계, 납기, 계산서 발행, 입금 여부로 관리합니다.">
+  <section class="tool on" id="t-tracker">
+    <h2>진행·수금 관리표</h2>
+    <p class="lead">접수한 건을 한 줄씩 적고 단계, 납기, 계산서 발행, 입금 여부를 체크합니다. 납기가 지났거나 7일 안에 오는 건은 빨갛게 표시됩니다.</p>
+    <div class="stats" id="trk-stats"></div>
+    <div class="card">
+      <div class="btns" style="margin-top:0;margin-bottom:12px">
+        <button type="button" class="pri" id="trk-add">새 건 추가</button>
+        <div class="inp" style="max-width:200px"><select id="trk-filter" aria-label="단계 필터"><option value="">모든 단계</option></select></div>
+        <label class="chk" style="border:0;padding:6px 4px"><input type="checkbox" id="trk-hide" />완료(입금) 건 숨기기</label>
+        <button type="button" id="trk-copy">엑셀용으로 복사</button>
+        <button type="button" id="trk-csv">CSV로 저장</button>
+      </div>
+      <div class="tbl"><table class="trk"><thead><tr><th>접수일</th><th>의뢰인</th><th>물건·소재지</th><th>목적</th><th>담당</th><th>단계</th><th>납기</th><th>D-day</th><th>공급가액(원)</th><th>계산서</th><th>입금</th><th>발급일</th><th>정보체계 등록</th><th></th></tr></thead><tbody id="trk-body"></tbody></table></div>
+      <p class="note">발급일을 넣으면 원본 보존기한(발급일부터 5년, 관련 서류 2년)과, 등록 대상(보상 등)인 경우 감정평가 정보체계 등록기한(발급일부터 40일)을 계산합니다. 처음 보이는 두 줄은 예시입니다. 지우고 실제 건을 넣으세요. 이 표는 지금 쓰는 브라우저에만 저장되어 다른 직원과 공유되지 않습니다.</p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { $ } from '../../lib/ui';
+  import { copyText } from '../../lib/ui';
+  import { csvOf } from '../../lib/format';
+  import { todayStr, ymd, krDate } from '../../lib/date';
+  import { STAGES, ddayOf, regDd, trkCalc, type RegStatus } from '../../lib/calc/tracker';
+  import { getTracker, saveTracker, type CaseRecord } from '../../lib/case-store';
+
+  const REGS: RegStatus[] = ['대상 아님', '등록 필요', '등록 완료'];
+  const today = todayStr();
+  let trk = getTracker();
+
+  function esc(s: unknown): string {
+    return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
+  }
+
+  ($('#trk-filter') as HTMLSelectElement).innerHTML += STAGES.map((s) => `<option>${s}</option>`).join('');
+
+  function regTxt(r: CaseRecord): string {
+    const d = regDd(today, r);
+    if (d == null) return r.reg === '등록 필요' && !r.iss ? '<div class="tag">발급일 입력 필요</div>' : '';
+    return `<div class="dday ${d < 0 ? 'late' : d <= 7 ? 'soon' : ''}">${d < 0 ? '기한 ' + -d + '일 지남' : '기한 D-' + d}</div>`;
+  }
+
+  function drawStats() {
+    const s = trkCalc(today, trk);
+    const firstIss = trk
+      .filter((r) => r.iss)
+      .map((r) => r.iss!)
+      .sort()[0];
+    const retention = firstIss ? krDate(ymd(Date.UTC(+firstIss.slice(0, 4) + 5, +firstIss.slice(5, 7) - 1, +firstIss.slice(8, 10)))) + '부터 만료' : '–';
+    ($('#trk-stats') as HTMLElement).innerHTML = `<div class="stat"><span>진행 중</span><b>${s.open}건</b></div><div class="stat ${s.soon ? 'hot' : ''}"><span>납기 7일 이내·지남</span><b>${s.soon}건</b></div><div class="stat ${s.noInvoice ? 'hot' : ''}"><span>발송 후 계산서 미발행</span><b>${s.noInvoice}건</b></div><div class="stat"><span>미수금 (부가세 포함)</span><b>${Math.round(s.receivable).toLocaleString('ko-KR')}</b></div><div class="stat ${s.registerPending ? 'hot' : ''}"><span>정보체계 등록 대기</span><b>${s.registerPending}건</b></div><div class="stat"><span>원본 보존기한 (발급+5년)</span><b style="font-size:.95rem">${retention}</b></div>`;
+  }
+
+  function drawTrk() {
+    const f = ($('#trk-filter') as HTMLSelectElement).value;
+    const hide = ($('#trk-hide') as HTMLInputElement).checked;
+    const body = $('#trk-body') as HTMLElement;
+    body.innerHTML =
+      trk
+        .map((r, i) => {
+          if ((f && r.st !== f) || (hide && r.pd)) return '';
+          const dd = ddayOf(today, r);
+          const ddt = dd == null ? '<span class="tag">–</span>' : `<span class="dday ${dd < 0 ? 'late' : dd <= 7 ? 'soon' : ''}">${dd < 0 ? 'D+' + -dd : dd === 0 ? 'D-day' : 'D-' + dd}</span>`;
+          return `<tr data-i="${i}">
+      <td><input type="date" data-k="d" value="${esc(r.d)}" aria-label="접수일" /></td>
+      <td><input class="txt" data-k="c" value="${esc(r.c)}" aria-label="의뢰인" /></td>
+      <td><input class="txt" data-k="o" value="${esc(r.o)}" aria-label="물건" style="min-width:150px" /></td>
+      <td><input class="txt" data-k="p" value="${esc(r.p)}" aria-label="목적" /></td>
+      <td><input class="txt" data-k="w" value="${esc(r.w)}" aria-label="담당" /></td>
+      <td><select data-k="st" aria-label="단계">${STAGES.map((s) => `<option ${s === r.st ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
+      <td><input type="date" data-k="due" value="${esc(r.due)}" aria-label="납기" /></td>
+      <td>${ddt}</td>
+      <td><input data-k="amt" inputmode="decimal" value="${esc(r.amt)}" aria-label="공급가액" /></td>
+      <td style="text-align:center"><input type="checkbox" data-k="iv" ${r.iv ? 'checked' : ''} aria-label="계산서 발행" /></td>
+      <td style="text-align:center"><input type="checkbox" data-k="pd" ${r.pd ? 'checked' : ''} aria-label="입금" /></td>
+      <td><input type="date" data-k="iss" value="${esc(r.iss || '')}" aria-label="발급일" /></td>
+      <td><select data-k="reg" aria-label="정보체계 등록">${REGS.map((o) => `<option ${o === (r.reg || REGS[0]) ? 'selected' : ''}>${o}</option>`).join('')}</select>${regTxt(r)}</td>
+      <td><button type="button" class="x" data-del="${i}">삭제</button></td></tr>`;
+        })
+        .join('') || '<tr><td colspan="14" class="tag">등록된 건이 없습니다. \'새 건 추가\'를 누르세요.</td></tr>';
+    drawStats();
+  }
+
+  ($('#trk-body') as HTMLElement).addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    const tr = t.closest('tr');
+    const k = t.getAttribute('data-k');
+    if (!tr || !k) return;
+    const r = trk[+(tr.getAttribute('data-i') || 0)] as any;
+    r[k] = t.type === 'checkbox' ? t.checked : t.value;
+    if (k === 'pd' && t.checked) r.st = '입금 완료';
+    saveTracker(trk);
+    drawTrk();
+  });
+  ($('#trk-body') as HTMLElement).addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    const tr = t.closest('tr');
+    const k = t.getAttribute('data-k');
+    if (!tr || !k || t.type === 'checkbox' || t.tagName === 'SELECT' || t.type === 'date') return;
+    (trk[+(tr.getAttribute('data-i') || 0)] as any)[k] = t.value;
+    saveTracker(trk);
+    drawStats();
+  });
+  ($('#trk-body') as HTMLElement).addEventListener('click', (e) => {
+    const target = e.target as HTMLElement;
+    const d = target.getAttribute('data-del');
+    if (d == null) return;
+    if (target.dataset.armed) {
+      trk.splice(+d, 1);
+      saveTracker(trk);
+      drawTrk();
+    } else {
+      target.dataset.armed = '1';
+      target.textContent = '확인';
+      setTimeout(() => {
+        if (target.isConnected) {
+          target.textContent = '삭제';
+          delete target.dataset.armed;
+        }
+      }, 2500);
+    }
+  });
+  $('#trk-add')?.addEventListener('click', () => {
+    trk.unshift({ id: 'c' + Math.random().toString(36).slice(2, 9), d: today, o: '', p: '', w: '', st: '접수', due: '', amt: '', iv: false, pd: false });
+    saveTracker(trk);
+    ($('#trk-filter') as HTMLSelectElement).value = '';
+    drawTrk();
+    (document.querySelector('#trk-body input.txt') as HTMLElement | null)?.focus();
+  });
+  $('#trk-filter')?.addEventListener('change', drawTrk);
+  $('#trk-hide')?.addEventListener('change', drawTrk);
+  const TRKH = ['접수일', '의뢰인', '물건·소재지', '목적', '담당', '단계', '납기', '공급가액', '계산서', '입금', '발급일', '정보체계 등록'];
+  const trkRow = (r: CaseRecord) => [r.d, r.c, r.o, r.p, r.w, r.st, r.due, r.amt, r.iv ? '발행' : '', r.pd ? '입금' : '', r.iss || '', r.reg || '대상 아님'];
+  $('#trk-copy')?.addEventListener('click', () => copyText([TRKH, ...trk.map(trkRow)].map((r) => r.join('\t')).join('\n')));
+  $('#trk-csv')?.addEventListener('click', async () => {
+    const mod = await import('../../store/download');
+    mod.saveFile(`진행관리표_${today}.csv`, csvOf([TRKH, ...trk.map(trkRow)]));
+  });
+
+  drawTrk();
+</script>

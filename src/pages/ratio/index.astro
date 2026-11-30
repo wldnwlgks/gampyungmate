@@ -1,0 +1,123 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="건폐율·용적률·연면적" description="층별 바닥면적으로 연면적과 건폐율·용적률을 계산합니다.">
+  <section class="tool on" id="t-ratio">
+    <h2>건폐율·용적률·연면적</h2>
+    <p class="lead">층별 바닥면적을 넣으면 연면적과 용적률 산정용 연면적을 나눠 계산합니다. 지하층·주차장 등 용적률에서 빼는 면적은 체크를 해제하세요.</p>
+    <div class="panel">
+      <div class="card">
+        <h3>대지와 건축면적</h3>
+        <div class="grid2">
+          <label class="f">대지면적<div class="inp"><input id="r-site" inputmode="decimal" value="330" /><span class="u">㎡</span></div></label>
+          <label class="f">건축면적<div class="inp"><input id="r-bldg" inputmode="decimal" value="195" /><span class="u">㎡</span></div></label>
+          <label class="f">법정 건폐율 상한<div class="inp"><input id="r-lbc" inputmode="decimal" value="60" /><span class="u">%</span></div></label>
+          <label class="f">법정 용적률 상한<div class="inp"><input id="r-lfar" inputmode="decimal" value="250" /><span class="u">%</span></div></label>
+        </div>
+        <h3 style="margin-top:20px">층별 바닥면적</h3>
+        <div class="tbl"><table><thead><tr><th>층</th><th>바닥면적(㎡)</th><th>용적률 포함</th><th></th></tr></thead><tbody id="r-floors"></tbody></table></div>
+        <div class="btns"><button type="button" id="r-add">층 추가</button></div>
+      </div>
+      <div class="card">
+        <h3>결과</h3>
+        <div class="res">
+          <div class="row big"><span class="k">건폐율 <span id="r-bc-pill"></span></span><span class="v" id="r-bc">–</span></div>
+          <div class="row big"><span class="k">용적률 <span id="r-far-pill"></span></span><span class="v" id="r-far">–</span></div>
+          <div class="row"><span class="k">연면적 (전체)</span><span class="v" id="r-gfa">–</span></div>
+          <div class="row"><span class="k">용적률 산정용 연면적</span><span class="v" id="r-gfa2">–</span></div>
+          <div class="row"><span class="k">상한 기준 최대 건축면적</span><span class="v" id="r-maxb">–</span></div>
+          <div class="row"><span class="k">상한 기준 최대 연면적(용적률용)</span><span class="v" id="r-maxg">–</span></div>
+          <div class="row"><span class="k">잔여 연면적</span><span class="v" id="r-rest">–</span></div>
+        </div>
+        <p class="note">법정 상한은 용도지역과 지자체 조례에 따라 다릅니다. 토지이용계획확인서와 해당 조례로 확인하세요.</p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { $ } from '../../lib/ui';
+  import { num, fmt } from '../../lib/format';
+  import { calcRatio, type Floor } from '../../lib/calc/ratio';
+  import { store } from '../../store/local';
+
+  const PY = 400 / 121;
+
+  let floors: Floor[] = [
+    { name: '지하1층', area: 180, includedInFar: false },
+    { name: '1층', area: 190, includedInFar: true },
+    { name: '2층', area: 190, includedInFar: true },
+    { name: '3층', area: 190, includedInFar: true },
+    { name: '4층', area: 150, includedInFar: true },
+  ];
+
+  function pill(el: HTMLElement | null, ok: boolean | null) {
+    if (!el) return;
+    el.innerHTML = ok == null ? '' : `<span class="pill ${ok ? 'ok' : 'no'}">${ok ? '상한 이내' : '상한 초과'}</span>`;
+  }
+
+  function drawFloors() {
+    const body = $('#r-floors') as HTMLElement;
+    body.innerHTML = floors
+      .map(
+        (f, i) => `<tr>
+      <td><input class="txt" data-i="${i}" data-k="name" value="${f.name}" aria-label="층 이름" /></td>
+      <td><input data-i="${i}" data-k="area" inputmode="decimal" value="${f.area}" aria-label="바닥면적" /></td>
+      <td style="text-align:center"><input type="checkbox" data-i="${i}" data-k="includedInFar" ${f.includedInFar ? 'checked' : ''} aria-label="용적률 포함" style="accent-color:var(--accent);width:16px;height:16px" /></td>
+      <td><button type="button" class="x" data-del="${i}" aria-label="삭제">삭제</button></td></tr>`
+      )
+      .join('');
+    calc();
+  }
+  ($('#r-floors') as HTMLElement).addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    const i = t.getAttribute('data-i');
+    if (i == null) return;
+    const k = t.getAttribute('data-k') as keyof Floor;
+    if (k === 'includedInFar') return;
+    (floors[+i] as any)[k] = k === 'area' ? num(t.value) : t.value;
+    calc();
+  });
+  ($('#r-floors') as HTMLElement).addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.type === 'checkbox') {
+      floors[+(t.getAttribute('data-i') || 0)].includedInFar = t.checked;
+      calc();
+    }
+  });
+  ($('#r-floors') as HTMLElement).addEventListener('click', (e) => {
+    const d = (e.target as HTMLElement).getAttribute('data-del');
+    if (d != null) {
+      floors.splice(+d, 1);
+      drawFloors();
+    }
+  });
+  $('#r-add')?.addEventListener('click', () => {
+    floors.push({ name: floors.filter((f) => f.includedInFar).length + 1 + '층', area: 0, includedInFar: true });
+    drawFloors();
+  });
+  ['r-site', 'r-bldg', 'r-lbc', 'r-lfar'].forEach((id) => $('#' + id)?.addEventListener('input', calc));
+
+  function calc() {
+    const r = calcRatio({
+      siteArea: num(($('#r-site') as HTMLInputElement).value),
+      buildingArea: num(($('#r-bldg') as HTMLInputElement).value),
+      legalBc: num(($('#r-lbc') as HTMLInputElement).value),
+      legalFar: num(($('#r-lfar') as HTMLInputElement).value),
+      floors,
+    });
+    ($('#r-bc') as HTMLElement).textContent = isFinite(r.bc) ? fmt(r.bc, 2) + '%' : '–';
+    ($('#r-far') as HTMLElement).textContent = isFinite(r.far) ? fmt(r.far, 2) + '%' : '–';
+    pill($('#r-bc-pill'), r.bcOk);
+    pill($('#r-far-pill'), r.farOk);
+    ($('#r-gfa') as HTMLElement).textContent = fmt(r.gfa, 2) + '㎡ (' + fmt(r.gfa / PY, 2) + '평)';
+    ($('#r-gfa2') as HTMLElement).textContent = fmt(r.gfa2, 2) + '㎡ (' + fmt(r.gfa2 / PY, 2) + '평)';
+    ($('#r-maxb') as HTMLElement).textContent = isFinite(r.maxBuildingArea) ? fmt(r.maxBuildingArea, 2) + '㎡' : '–';
+    ($('#r-maxg') as HTMLElement).textContent = isFinite(r.maxGfa) ? fmt(r.maxGfa, 2) + '㎡' : '–';
+    ($('#r-rest') as HTMLElement).textContent = isFinite(r.maxGfa) ? fmt(r.restGfa, 2) + '㎡' : '–';
+    store.set('lastGfa', r.gfa);
+  }
+
+  drawFloors();
+</script>

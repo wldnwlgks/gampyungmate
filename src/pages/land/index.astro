@@ -1,0 +1,99 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="공시지가기준법" description="비교표준지 공시지가 × 시점수정 × 지역요인 × 개별요인 × 그 밖의 요인으로 단가와 평가액을 계산합니다.">
+  <section class="tool on" id="t-land">
+    <h2>공시지가기준법</h2>
+    <p class="lead">비교표준지 공시지가 × 시점수정 × 지역요인 × 개별요인 × 그 밖의 요인 보정으로 단가와 평가액을 계산합니다.</p>
+    <div class="panel">
+      <div class="card">
+        <h3>비교표준지와 보정치 <span class="sample">예시값</span></h3>
+        <div class="grid2">
+          <label class="f">비교표준지 공시지가<div class="inp"><input id="l-pub" inputmode="decimal" value="1,250,000" /><span class="u">원/㎡</span></div></label>
+          <label class="f">시점수정치<div class="inp"><input id="l-time" inputmode="decimal" value="1.01234" /></div></label>
+          <label class="f">지역요인<div class="inp"><input id="l-reg" inputmode="decimal" value="1.000" /></div></label>
+          <label class="f">그 밖의 요인<div class="inp"><input id="l-etc" inputmode="decimal" value="1.20" /></div></label>
+          <label class="f">대상 토지 면적<div class="inp"><input id="l-area" inputmode="decimal" value="330" /><span class="u">㎡</span></div></label>
+        </div>
+        <h3 style="margin-top:20px">개별요인 세부 비교</h3>
+        <div class="grid3">
+          <label class="f">가로조건<div class="inp"><input class="l-ind" id="l-i1" inputmode="decimal" value="1.00" /></div></label>
+          <label class="f">접근조건<div class="inp"><input class="l-ind" id="l-i2" inputmode="decimal" value="0.98" /></div></label>
+          <label class="f">환경조건<div class="inp"><input class="l-ind" id="l-i3" inputmode="decimal" value="1.00" /></div></label>
+          <label class="f">획지조건<div class="inp"><input class="l-ind" id="l-i4" inputmode="decimal" value="1.05" /></div></label>
+          <label class="f">행정적조건<div class="inp"><input class="l-ind" id="l-i5" inputmode="decimal" value="1.00" /></div></label>
+          <label class="f">기타조건<div class="inp"><input class="l-ind" id="l-i6" inputmode="decimal" value="1.00" /></div></label>
+        </div>
+        <h3 style="margin-top:20px">끝수 처리</h3>
+        <div class="grid2">
+          <label class="f">단가<div class="inp"><select id="l-ru"><option value="none">처리 안 함</option><option value="s2">유효숫자 2자리 반올림</option><option value="s3" selected>유효숫자 3자리 반올림</option><option value="k">천원 단위 반올림</option></select></div></label>
+          <label class="f">평가액<div class="inp"><select id="l-rt"><option value="none" selected>처리 안 함</option><option value="k">천원 미만 절사</option><option value="m">만원 미만 절사</option></select></div></label>
+        </div>
+      </div>
+      <div class="card">
+        <h3>결과</h3>
+        <div class="res">
+          <div class="row"><span class="k">개별요인 (곱)</span><span class="v" id="l-indv">–</span></div>
+          <div class="row"><span class="k">산출 단가</span><span class="v" id="l-raw">–</span></div>
+          <div class="row big"><span class="k">결정 단가</span><span class="v" id="l-unit">–</span></div>
+          <div class="row"><span class="k">평당 환산</span><span class="v" id="l-py">–</span></div>
+          <div class="row big"><span class="k">감정평가액</span><span class="v" id="l-total">–</span></div>
+        </div>
+        <div class="formula" id="l-formula"></div>
+        <p class="note">끝수 처리 방식은 법인과 평가 목적마다 다를 수 있어 선택할 수 있게 두었습니다.</p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { $, $$ } from '../../lib/ui';
+  import { num, fmt, won } from '../../lib/format';
+  import { calcLand, type RoundUnit, type RoundTotal } from '../../lib/calc/land';
+  import { store } from '../../store/local';
+  import { getCurrentCase } from '../../lib/case-store';
+
+  const PY = 400 / 121;
+
+  // 시점수정 화면에서 "공시지가기준법에 적용"으로 넘어온 값이 있으면 한 번만 반영한다.
+  const pushedTime = store.get<string>('landTimeFactor');
+  if (pushedTime) {
+    ($('#l-time') as HTMLInputElement).value = pushedTime;
+    store.remove('landTimeFactor');
+  }
+
+  function calc() {
+    const individualFactors = $$('.l-ind').map((x) => num((x as HTMLInputElement).value));
+    const area = num(($('#l-area') as HTMLInputElement).value);
+    const r = calcLand({
+      pub: num(($('#l-pub') as HTMLInputElement).value),
+      time: num(($('#l-time') as HTMLInputElement).value),
+      region: num(($('#l-reg') as HTMLInputElement).value),
+      etc: num(($('#l-etc') as HTMLInputElement).value),
+      individualFactors,
+      area,
+      roundUnit: ($('#l-ru') as HTMLSelectElement).value as RoundUnit,
+      roundTotal: ($('#l-rt') as HTMLSelectElement).value as RoundTotal,
+    });
+    ($('#l-indv') as HTMLElement).textContent = isFinite(r.individual) ? r.individual.toFixed(3) : '–';
+    ($('#l-raw') as HTMLElement).textContent = isFinite(r.raw) ? fmt(r.raw, 1) + '원/㎡' : '–';
+    ($('#l-unit') as HTMLElement).textContent = isFinite(r.unit) ? fmt(r.unit, 0) + '원/㎡' : '–';
+    ($('#l-py') as HTMLElement).textContent = isFinite(r.unit) ? fmt(r.unit * PY, 0) + '원/평' : '–';
+    ($('#l-total') as HTMLElement).textContent = won(r.total);
+    ($('#l-formula') as HTMLElement).textContent = isFinite(r.raw)
+      ? `${fmt(num(($('#l-pub') as HTMLInputElement).value), 0)} × ${($('#l-time') as HTMLInputElement).value} × ${($('#l-reg') as HTMLInputElement).value} × ${r.individual.toFixed(3)} × ${($('#l-etc') as HTMLInputElement).value}\n= ${fmt(r.raw, 1)}원/㎡ → ${fmt(r.unit, 0)}원/㎡\n${fmt(r.unit, 0)} × ${fmt(area, 2)}㎡ = ${won(r.total)}`
+      : '';
+    // 다른 화면(거래사례비교·명세표)이 가져다 쓸 수 있게 계속 저장해 둔다.
+    store.set('landUnit', r.unit);
+    store.set('landArea', area);
+  }
+  ($$('#t-land input') as HTMLInputElement[]).forEach((el) => el.addEventListener('input', calc));
+  ($$('#t-land select') as HTMLSelectElement[]).forEach((el) => el.addEventListener('input', calc));
+
+  // 건 정보 화면에서 적은 면적이 있으면 우선한다.
+  const cur = getCurrentCase();
+  if (cur?.ar) ($('#l-area') as HTMLInputElement).value = cur.ar;
+
+  calc();
+</script>

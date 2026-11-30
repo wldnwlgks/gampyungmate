@@ -1,0 +1,143 @@
+---
+import Base from '../../layouts/Base.astro';
+
+const CASES = ['A', 'B', 'C'] as const;
+const SCF: [key: string, label: string, values: [string, string, string]][] = [
+  ['unitPrice', '거래 단가 (원/㎡)', ['1,480,000', '1,620,000', '1,390,000']],
+  ['adjustment', '사정보정', ['1.00', '1.00', '1.00']],
+  ['timeFactor', '시점수정', ['1.01822', '1.00870', '1.02510']],
+  ['regionFactor', '지역요인', ['1.000', '1.000', '1.000']],
+  ['individualFactor', '개별요인', ['1.040', '0.970', '1.080']],
+];
+---
+
+<Base title="거래사례비교법·시산가액 조정" description="거래사례 최대 3건을 보정해 비준단가를 구하고, 공시지가기준법 결과와 가중 평균해 시산가액을 조정합니다.">
+  <section class="tool on" id="t-sales">
+    <h2>거래사례비교법 · 시산가액 조정</h2>
+    <p class="lead">거래사례 최대 3건을 보정해 비준단가를 구하고, 공시지가기준법 결과와 가중 평균해 시산가액을 조정합니다.</p>
+    <div class="card" style="margin-bottom:16px">
+      <h3>거래사례 보정 <span class="sample">예시값</span></h3>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>항목</th><th>사례 A</th><th>사례 B</th><th>사례 C</th></tr></thead>
+          <tbody id="sc-body">
+            {SCF.map(([key, label, values]) => (
+              <tr>
+                <th scope="row">{label}</th>
+                {CASES.map((c, i) => (
+                  <td><input data-c={c} data-k={key} inputmode="decimal" value={values[i]} aria-label={`사례 ${c} ${label}`} /></td>
+                ))}
+              </tr>
+            ))}
+            <tr>
+              <th scope="row">사용</th>
+              {CASES.map((c) => (
+                <td style="text-align:center"><input type="checkbox" data-use={c} checked aria-label={`사례 ${c} 사용`} style="accent-color:var(--accent);width:16px;height:16px" /></td>
+              ))}
+            </tr>
+            <tr>
+              <th scope="row">비준단가</th>
+              {CASES.map((c) => (
+                <td class="n" data-out={c}>–</td>
+              ))}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="card">
+        <h3>조정</h3>
+        <div class="grid2">
+          <label class="f">대상 면적<div class="inp"><input id="sc-area" inputmode="decimal" value="330" /><span class="u">㎡</span></div></label>
+          <label class="f">비준단가 산정<div class="inp"><select id="sc-how"><option value="avg">사용 사례 평균</option><option value="A">사례 A</option><option value="B">사례 B</option><option value="C">사례 C</option></select></div></label>
+          <label class="f">공시지가기준법 단가<div class="inp"><input id="sc-land" inputmode="decimal" /><span class="u">원/㎡</span></div></label>
+          <label class="f">공시지가기준법 가중치<div class="inp"><input id="sc-w" inputmode="decimal" value="50" /><span class="u">%</span></div></label>
+        </div>
+        <div class="btns"><button type="button" id="sc-pull">공시지가기준법 탭 결과 가져오기</button></div>
+      </div>
+      <div class="card">
+        <h3>결과</h3>
+        <div class="res">
+          <div class="row"><span class="k">비준단가</span><span class="v" id="sc-unit">–</span></div>
+          <div class="row"><span class="k">비준가액</span><span class="v" id="sc-val">–</span></div>
+          <div class="row"><span class="k">공시지가기준법 가액</span><span class="v" id="sc-lval">–</span></div>
+          <div class="row"><span class="k">두 가액의 차이</span><span class="v" id="sc-gap">–</span></div>
+          <div class="row big"><span class="k">조정 단가</span><span class="v" id="sc-fin">–</span></div>
+          <div class="row big"><span class="k">조정 가액</span><span class="v" id="sc-fval">–</span></div>
+        </div>
+        <p class="note">차이가 크면 사례 선정과 보정치를 다시 검토하세요. 가중치는 평가 목적과 자료 신뢰도에 따라 정하는 값으로, 50%는 화면 예시입니다.</p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { $, $$ } from '../../lib/ui';
+  import { toast } from '../../lib/ui';
+  import { num, fmt, won, plain } from '../../lib/format';
+  import { calcSalesAdjustment, calcSalesCaseUnit, type SalesCase } from '../../lib/calc/sales';
+  import { store } from '../../store/local';
+  import { getCurrentCase } from '../../lib/case-store';
+
+  const CASES = ['A', 'B', 'C'] as const;
+
+  function readCase(c: string): SalesCase {
+    const g = (k: string) => num((document.querySelector(`#sc-body [data-c="${c}"][data-k="${k}"]`) as HTMLInputElement).value);
+    return {
+      unitPrice: g('unitPrice'),
+      adjustment: g('adjustment'),
+      timeFactor: g('timeFactor'),
+      regionFactor: g('regionFactor'),
+      individualFactor: g('individualFactor'),
+      use: (document.querySelector(`[data-use="${c}"]`) as HTMLInputElement).checked,
+    };
+  }
+
+  function calc() {
+    const cases = CASES.map(readCase);
+    CASES.forEach((c, i) => {
+      const v = calcSalesCaseUnit(cases[i]);
+      const cell = document.querySelector(`[data-out="${c}"]`) as HTMLElement | null;
+      if (cell) cell.textContent = isFinite(v) ? fmt(v, 0) : '–';
+    });
+    const howSel = ($('#sc-how') as HTMLSelectElement).value;
+    const how = howSel === 'avg' ? 'avg' : CASES.indexOf(howSel as (typeof CASES)[number]);
+    const r = calcSalesAdjustment({
+      cases,
+      how: how as 'avg' | number,
+      area: num(($('#sc-area') as HTMLInputElement).value),
+      landUnitPrice: num(($('#sc-land') as HTMLInputElement).value),
+      landWeightPct: num(($('#sc-w') as HTMLInputElement).value),
+    });
+    ($('#sc-unit') as HTMLElement).textContent = isFinite(r.comparedUnit) ? fmt(r.comparedUnit, 0) + '원/㎡' : '–';
+    ($('#sc-val') as HTMLElement).textContent = won(r.comparedValue);
+    ($('#sc-lval') as HTMLElement).textContent = won(r.landValue);
+    ($('#sc-gap') as HTMLElement).textContent = isFinite(r.gapPct) ? (r.gapPct > 0 ? '+' : '') + r.gapPct.toFixed(1) + '% (비준가액 기준)' : '–';
+    ($('#sc-fin') as HTMLElement).textContent = isFinite(r.finalUnit) ? fmt(r.finalUnit, 0) + '원/㎡' : '–';
+    ($('#sc-fval') as HTMLElement).textContent = won(r.finalValue);
+  }
+  ($$('#t-sales input') as HTMLInputElement[]).forEach((el) => el.addEventListener('input', calc));
+  ($$('#t-sales select') as HTMLSelectElement[]).forEach((el) => el.addEventListener('input', calc));
+  ($('#sc-body') as HTMLElement).addEventListener('change', calc);
+  $('#sc-pull')?.addEventListener('click', () => {
+    const unit = store.get<number>('landUnit');
+    const area = store.get<number>('landArea');
+    if (unit != null && isFinite(unit)) {
+      ($('#sc-land') as HTMLInputElement).value = plain(unit, 0);
+      if (area != null && isFinite(area)) ($('#sc-area') as HTMLInputElement).value = plain(area, 2);
+      calc();
+      toast('공시지가기준법 결과를 가져왔습니다');
+    } else {
+      toast('공시지가기준법 화면을 먼저 열어 계산하세요');
+    }
+  });
+
+  // 초기값: 공시지가기준법 결과가 있으면 미리 채워 둔다(화면 예시와 다르면 사용자가 다시 가져오면 됨).
+  const initUnit = store.get<number>('landUnit');
+  if (initUnit != null && isFinite(initUnit)) ($('#sc-land') as HTMLInputElement).value = plain(initUnit, 0);
+  // 건 정보 화면에서 적은 면적이 있으면 우선한다.
+  const cur = getCurrentCase();
+  if (cur?.ar) ($('#sc-area') as HTMLInputElement).value = cur.ar;
+  calc();
+</script>

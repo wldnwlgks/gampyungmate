@@ -1,0 +1,127 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="수수료 견적" description="감정평가액 구간별 요율로 기준 수수료를 구하고, 조정률과 실비, 부가세를 더해 견적 금액을 만듭니다.">
+  <section class="tool on" id="t-fee">
+    <h2>수수료 견적</h2>
+    <p class="lead">감정평가액 구간별 요율로 기준 수수료를 구하고, 조정률과 실비, 부가세를 더해 견적 금액을 만듭니다.</p>
+    <div class="panel">
+      <div class="card">
+        <h3>평가액과 조정</h3>
+        <div class="grid2">
+          <label class="f span2">감정평가액 (예상)<div class="inp"><input id="fe-v" inputmode="decimal" value="514,800,000" /><span class="u">원</span></div></label>
+          <label class="f">조정률 (할증·할인)<div class="inp"><input id="fe-adj" inputmode="decimal" value="100" /><span class="u">%</span></div></label>
+          <label class="f">수수료 끝수<div class="inp"><select id="fe-r"><option value="none">처리 안 함</option><option value="k" selected>천원 미만 절사</option></select></div></label>
+        </div>
+        <h3 style="margin-top:20px">실비</h3>
+        <div class="grid2">
+          <label class="f">여비 (출장비)<div class="inp"><input class="fe-x" id="fe-x1" inputmode="decimal" value="0" /><span class="u">원</span></div></label>
+          <label class="f">물건조사비<div class="inp"><input class="fe-x" id="fe-x2" inputmode="decimal" value="0" /><span class="u">원</span></div></label>
+          <label class="f">공부발급비<div class="inp"><input class="fe-x" id="fe-x3" inputmode="decimal" value="0" /><span class="u">원</span></div></label>
+          <label class="f">기타 실비<div class="inp"><input class="fe-x" id="fe-x4" inputmode="decimal" value="0" /><span class="u">원</span></div></label>
+        </div>
+        <details class="tier">
+          <summary>요율표 보기·수정</summary>
+          <div class="tbl" style="margin-top:8px"><table><thead><tr><th>평가액 구간 (이하)</th><th>초과분 요율 (만분의)</th><th>구간 시작 수수료</th></tr></thead><tbody id="fe-tier"></tbody></table></div>
+          <p class="note">기본으로 넣은 요율(5천만원 이하 25만원, 이후 만분의 11에서 1까지 체감)은 국토교통부 「감정평가법인등의 보수에 관한 기준」을 정리한 민간 계산기 값입니다. 최신 고시와 다르면 이 표의 숫자를 고쳐 쓰세요. 고친 값은 이 브라우저에 저장됩니다.</p>
+        </details>
+      </div>
+      <div class="card">
+        <h3>견적</h3>
+        <div class="res">
+          <div class="row"><span class="k">기준 수수료</span><span class="v" id="fe-base">–</span></div>
+          <div class="row"><span class="k">조정 후 수수료</span><span class="v" id="fe-fee">–</span></div>
+          <div class="row"><span class="k">실비 합계</span><span class="v" id="fe-xs">–</span></div>
+          <div class="row"><span class="k">공급가액</span><span class="v" id="fe-sup">–</span></div>
+          <div class="row"><span class="k">부가세 (10%)</span><span class="v" id="fe-vat">–</span></div>
+          <div class="row big"><span class="k">청구 합계</span><span class="v" id="fe-tot">–</span></div>
+        </div>
+        <div class="formula" id="fe-formula"></div>
+        <div class="btns"><button type="button" class="pri" id="fe-send">세금계산서에 금액 넣기</button><button type="button" id="fe-copy">견적 문구 복사</button></div>
+        <p class="note">조정률 범위, 실비 인정 항목, 특수 물건 할증은 고시와 계약 조건을 따르세요.</p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { $, $$ } from '../../lib/ui';
+  import { copyText } from '../../lib/ui';
+  import { num, won } from '../../lib/format';
+  import { calcFeeQuote, feeOf, krBig, DEF_TIERS, FEE_MIN, type FeeTier } from '../../lib/calc/fee';
+  import { store } from '../../store/local';
+  import { getCurrentCase } from '../../lib/case-store';
+
+  const tiers: FeeTier[] = (store.get<[number | null, number][]>('feeTiers') || DEF_TIERS.map((t) => [t[0] === Infinity ? null : t[0], t[1]])).map(
+    (t) => [t[0] == null ? Infinity : t[0], t[1]]
+  );
+
+  function drawTiers() {
+    let from = 0;
+    ($('#fe-tier') as HTMLElement).innerHTML = tiers
+      .map(([to, r], i) => {
+        const start = feeOf(tiers, from) || FEE_MIN;
+        const row = `<tr><td>${krBig(to)}${isFinite(to) ? ' 이하' : ''}</td><td>${
+          i === 0 ? '<span class="tag">고정 ' + FEE_MIN.toLocaleString('ko-KR') + '원</span>' : `<input data-ti="${i}" inputmode="decimal" value="${r}" style="max-width:90px" aria-label="구간 ${i + 1} 요율" />`
+        }</td><td class="n">${i === 0 ? '' : Math.round(start).toLocaleString('ko-KR')}</td></tr>`;
+        from = to;
+        return row;
+      })
+      .join('');
+  }
+  ($('#fe-tier') as HTMLElement).addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    const i = t.getAttribute('data-ti');
+    if (i == null) return;
+    const v = num(t.value);
+    if (isFinite(v)) {
+      tiers[+i][1] = v;
+      store.set('feeTiers', tiers.map((t) => [isFinite(t[0]) ? t[0] : null, t[1]]));
+      drawTiers();
+      calc();
+    }
+  });
+
+  let feeSupply = NaN;
+  function calc() {
+    const expenses = ($$('.fe-x') as HTMLInputElement[]).map((x) => num(x.value) || 0);
+    const r = calcFeeQuote({
+      value: num(($('#fe-v') as HTMLInputElement).value),
+      adjPct: num(($('#fe-adj') as HTMLInputElement).value),
+      roundMode: ($('#fe-r') as HTMLSelectElement).value as 'none' | 'k',
+      expenses,
+      tiers,
+    });
+    feeSupply = r.supply;
+    ($('#fe-base') as HTMLElement).textContent = won(r.base);
+    ($('#fe-fee') as HTMLElement).textContent = won(r.fee);
+    ($('#fe-xs') as HTMLElement).textContent = won(r.expensesTotal);
+    ($('#fe-sup') as HTMLElement).textContent = won(r.supply);
+    ($('#fe-vat') as HTMLElement).textContent = won(r.vat);
+    ($('#fe-tot') as HTMLElement).textContent = won(r.total);
+    ($('#fe-formula') as HTMLElement).textContent = isFinite(r.base)
+      ? `기준 수수료 ${won(r.base)} × 조정률 ${num(($('#fe-adj') as HTMLInputElement).value).toFixed(1)}% = ${won(r.fee)}\n공급가액 = 수수료 + 실비 = ${won(r.supply)}\n부가세 = 공급가액 × 10% (원 미만 절사) = ${won(r.vat)}`
+      : '';
+  }
+  ($$('#t-fee input') as HTMLInputElement[]).forEach((el) => el.addEventListener('input', calc));
+  ($$('#t-fee select') as HTMLSelectElement[]).forEach((el) => el.addEventListener('input', calc));
+
+  // 건 정보 화면에서 적은 감정평가액이 있으면 우선한다.
+  const cur = getCurrentCase();
+  if (cur?.val) ($('#fe-v') as HTMLInputElement).value = cur.val;
+
+  $('#fe-send')?.addEventListener('click', () => {
+    if (!isFinite(feeSupply)) return;
+    store.set('invoiceSupply', feeSupply);
+    location.href = new URL('../invoice/', location.href).href;
+  });
+  $('#fe-copy')?.addEventListener('click', () =>
+    copyText(
+      `[감정평가 수수료 견적]\n예상 감정평가액: ${won(num(($('#fe-v') as HTMLInputElement).value))}\n수수료: ${($('#fe-fee') as HTMLElement).textContent}\n실비: ${($('#fe-xs') as HTMLElement).textContent}\n공급가액: ${($('#fe-sup') as HTMLElement).textContent}\n부가세: ${($('#fe-vat') as HTMLElement).textContent}\n합계: ${($('#fe-tot') as HTMLElement).textContent}\n※ 최종 수수료는 확정 감정평가액에 따라 달라질 수 있습니다.`
+    )
+  );
+
+  drawTiers();
+  calc();
+</script>

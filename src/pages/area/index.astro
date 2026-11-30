@@ -1,0 +1,97 @@
+---
+import Base from '../../layouts/Base.astro';
+
+const refs: [number, string][] = [
+  [33, '10평형대 소형'],
+  [39, ''],
+  [49, ''],
+  [59, '국민평형 아래 (구 24평형)'],
+  [74, '(구 29평형)'],
+  [84, '국민평형 (구 32~34평형)'],
+  [101, ''],
+  [114, '(구 42~45평형)'],
+  [135, ''],
+  [165, '(구 60평형대)'],
+];
+const PY = 400 / 121;
+---
+
+<Base title="면적·단가 환산" description="평, ㎡, ha, 단보, 정보, 평당 가격을 서로 환산합니다.">
+  <section class="tool on" id="t-area">
+    <h2>면적·단가 환산</h2>
+    <p class="lead">어느 칸에 입력해도 나머지가 함께 바뀝니다. 1평 = 400/121㎡(약 3.305785㎡) 기준입니다.</p>
+    <div class="panel">
+      <div class="card">
+        <h3>면적</h3>
+        <div class="grid2">
+          <label class="f">제곱미터<div class="inp"><input id="a-sqm" inputmode="decimal" value="330" /><span class="u">㎡</span></div></label>
+          <label class="f">평<div class="inp"><input id="a-py" inputmode="decimal" /><span class="u">평</span></div></label>
+          <label class="f">헥타르<div class="inp"><input id="a-ha" inputmode="decimal" /><span class="u">ha</span></div></label>
+          <label class="f">단보 (300평)<div class="inp"><input id="a-db" inputmode="decimal" /><span class="u">단보</span></div></label>
+          <label class="f">정보 (3,000평)<div class="inp"><input id="a-jb" inputmode="decimal" /><span class="u">정보</span></div></label>
+          <label class="f">제곱킬로미터<div class="inp"><input id="a-km" inputmode="decimal" /><span class="u">㎢</span></div></label>
+        </div>
+        <h3 style="margin-top:22px">단가</h3>
+        <div class="grid3">
+          <label class="f">㎡당<div class="inp"><input id="p-sqm" inputmode="decimal" value="1,250,000" /><span class="u">원/㎡</span></div></label>
+          <label class="f">평당<div class="inp"><input id="p-py" inputmode="decimal" /><span class="u">원/평</span></div></label>
+          <label class="f">3.3㎡당<div class="inp"><input id="p-33" inputmode="decimal" /><span class="u">원/3.3㎡</span></div></label>
+        </div>
+        <p class="note">'3.3㎡당'은 광고·시세 자료에서 쓰는 관행 표기로, 3.3을 그대로 곱한 값이라 평당 가격과 약 0.2% 차이가 납니다.</p>
+      </div>
+      <div class="card">
+        <h3>자주 쓰는 면적 (공동주택 전용면적 기준)</h3>
+        <div class="tbl">
+          <table class="ref">
+            <thead><tr><th>㎡</th><th>평</th><th>통칭</th></tr></thead>
+            <tbody>
+              {refs.map(([m, t]) => (
+                <tr><td class="n">{m}</td><td class="n">{(m / PY).toFixed(2)}</td><td class="tag">{t}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div class="res" style="margin-top:14px">
+          <div class="row big"><span class="k">입력 면적 × ㎡당 단가</span><span class="v" id="a-total">–</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { $ } from '../../lib/ui';
+  import { num, won, plain } from '../../lib/format';
+  import { AREA_FACTOR, PRICE_FACTOR, convertArea, convertPrice, type AreaUnit, type PriceUnit } from '../../lib/calc/area';
+
+  const AREA_DECIMALS: Record<AreaUnit, number> = { sqm: 2, py: 2, ha: 4, db: 4, jb: 4, km: 6 };
+
+  function areaTotal() {
+    const a = num(($('#a-sqm') as HTMLInputElement).value);
+    const p = num(($('#p-sqm') as HTMLInputElement).value);
+    ($('#a-total') as HTMLElement).textContent = won(a * p);
+  }
+
+  function areaFrom(k: AreaUnit) {
+    const v = num(($('#a-' + k) as HTMLInputElement).value);
+    const out = convertArea(v, k);
+    (Object.keys(AREA_FACTOR) as AreaUnit[]).forEach((j) => {
+      if (j !== k) ($('#a-' + j) as HTMLInputElement).value = isFinite(v) ? plain(out[j], AREA_DECIMALS[j]) : '';
+    });
+    areaTotal();
+  }
+  (Object.keys(AREA_FACTOR) as AreaUnit[]).forEach((k) => $('#a-' + k)?.addEventListener('input', () => areaFrom(k)));
+
+  function priceFrom(k: PriceUnit) {
+    const v = num(($('#p-' + k) as HTMLInputElement).value);
+    const out = convertPrice(v, k);
+    (Object.keys(PRICE_FACTOR) as PriceUnit[]).forEach((j) => {
+      if (j !== k) ($('#p-' + j) as HTMLInputElement).value = isFinite(v) ? plain(out[j], 0) : '';
+    });
+    areaTotal();
+  }
+  (Object.keys(PRICE_FACTOR) as PriceUnit[]).forEach((k) => $('#p-' + k)?.addEventListener('input', () => priceFrom(k)));
+
+  areaFrom('sqm');
+  priceFrom('sqm');
+</script>

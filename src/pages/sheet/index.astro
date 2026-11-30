@@ -1,0 +1,186 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="감정평가명세표" description="물건별 공부·사정 면적과 단가로 금액과 합계, 한글 금액을 계산합니다.">
+  <section class="tool on" id="t-sheet">
+    <h2>감정평가명세표</h2>
+    <p class="lead">물건별로 공부 면적과 사정 면적, 단가를 넣으면 금액과 합계, 한글 금액을 계산합니다. 엑셀에 붙여넣거나 CSV 파일로 저장할 수 있습니다.</p>
+    <div class="card" style="margin-bottom:16px">
+      <div class="btns" style="margin-top:0;margin-bottom:12px">
+        <button type="button" class="pri" id="sh-add">행 추가</button>
+        <button type="button" id="sh-land">공시지가기준법 결과로 토지 행 추가</button>
+        <div class="inp" style="max-width:210px"><select id="sh-round" aria-label="금액 끝수"><option value="none">금액 끝수 처리 안 함</option><option value="k">천원 미만 절사</option><option value="m">만원 미만 절사</option></select></div>
+        <button type="button" id="sh-copy">엑셀용으로 복사</button>
+        <button type="button" id="sh-csv">CSV로 저장</button>
+      </div>
+      <div class="tbl">
+        <table class="sheet">
+          <thead><tr><th>번호</th><th>구분</th><th>소재지</th><th>지번</th><th>지목·용도 (공부)</th><th>지목·용도 (사정)</th><th>용도지역·구조</th><th>면적 공부(㎡)</th><th>면적 사정(㎡)</th><th>단가(원/㎡)</th><th>금액(원)</th><th>비고</th><th></th></tr></thead>
+          <tbody id="sh-body"></tbody>
+          <tfoot><tr><td colspan="10">합계</td><td class="n" id="sh-sum">–</td><td colspan="2"></td></tr></tfoot>
+        </table>
+      </div>
+      <p class="note">처음 두 줄은 예시입니다. 공부 면적과 사정 면적이 다르면 비고에 사유를 적으세요.</p>
+    </div>
+    <div class="panel">
+      <div class="card">
+        <h3>합계</h3>
+        <div class="res">
+          <div class="row"><span class="k">토지 소계</span><span class="v" id="sh-s1">–</span></div>
+          <div class="row"><span class="k">건물 소계 (제시외 포함)</span><span class="v" id="sh-s2">–</span></div>
+          <div class="row"><span class="k">기타 소계</span><span class="v" id="sh-s3">–</span></div>
+          <div class="row big"><span class="k">감정평가액 합계</span><span class="v" id="sh-tot">–</span></div>
+        </div>
+        <div class="out" id="sh-kor"></div>
+        <div class="btns"><button type="button" id="sh-kor-copy">한글 금액 복사</button><button type="button" id="sh-to-report">평가서 도우미로 보내기</button></div>
+      </div>
+      <div class="card">
+        <h3>점검</h3>
+        <div class="res" id="sh-check"></div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { $ } from '../../lib/ui';
+  import { toast, copyText } from '../../lib/ui';
+  import { num, fmt, won, csvOf } from '../../lib/format';
+  import { todayStr } from '../../lib/date';
+  import { korWon } from '../../lib/korean-number';
+  import { calcSheetTotals, type SheetRoundMode, type SheetRow } from '../../lib/calc/sheet';
+  import { store } from '../../store/local';
+
+  const KINDS = ['토지', '건물', '제시외건물', '기타'] as const;
+  type Row = [string, string, string, string, string, string, string, string, string, string, string];
+
+  const savedSh = store.get<Row[]>('sheet');
+  let sh: Row[] = Array.isArray(savedSh)
+    ? savedSh
+    : [
+        ['토지', '(예시) ○○구 ○○동', '123-4', '대', '대', '제2종일반주거지역', '330', '330', '1,560,000', '', ''],
+        ['건물', '(예시) ○○구 ○○동', '123-4', '근린생활시설', '근린생활시설', '철근콘크리트구조', '900', '900', '912,000', '', ''],
+      ];
+  const saveSh = () => store.set('sheet', sh);
+
+  function esc(s: unknown): string {
+    return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
+  }
+  function toSheetRow(r: Row): SheetRow {
+    return { kind: (KINDS.includes(r[0] as any) ? r[0] : '기타') as SheetRow['kind'], location: r[1], lot: r[2], surveyedArea: num(r[7]), unitPrice: num(r[8]) };
+  }
+
+  let shTotals = { land: 0, building: 0, etc: 0, total: 0, amounts: [] as number[] };
+  function drawSheet() {
+    (document.getElementById('sh-body') as HTMLElement).innerHTML = sh
+      .map(
+        (r, i) => `<tr data-i="${i}"><td class="n">${i + 1}</td>
+      <td><select data-c="0" aria-label="구분">${KINDS.map((k) => `<option ${k === r[0] ? 'selected' : ''}>${k}</option>`).join('')}</select></td>
+      ${[1, 2, 3, 4, 5].map((c) => `<td><input class="txt" data-c="${c}" value="${esc(r[c])}" aria-label="열 ${c}" /></td>`).join('')}
+      ${[6, 7, 8].map((c) => `<td><input data-c="${c}" inputmode="decimal" value="${esc(r[c])}" aria-label="열 ${c}" /></td>`).join('')}
+      <td class="n" data-amt="${i}">–</td><td><input class="txt" data-c="10" value="${esc(r[10])}" aria-label="비고" /></td><td><button type="button" class="x" data-del="${i}">삭제</button></td></tr>`
+      )
+      .join('');
+    calc();
+  }
+  function calc() {
+    const roundMode = ($('#sh-round') as HTMLSelectElement).value as SheetRoundMode;
+    shTotals = calcSheetTotals(sh.map(toSheetRow), roundMode);
+    const warn: string[] = [];
+    sh.forEach((r, i) => {
+      const a = shTotals.amounts[i];
+      const el = document.querySelector(`[data-amt="${i}"]`) as HTMLElement | null;
+      if (el) el.textContent = isFinite(a) ? Math.round(a).toLocaleString('ko-KR') : '–';
+      const g = num(r[6]);
+      const q = num(r[7]);
+      if (isFinite(g) && isFinite(q) && Math.abs(g - q) > 1e-9 && !String(r[10] || '').trim()) warn.push(`${i + 1}번: 공부 면적(${fmt(g, 2)})과 사정 면적(${fmt(q, 2)})이 다른데 비고가 비어 있습니다.`);
+      if (!String(r[1] || '').trim() || !String(r[2] || '').trim()) warn.push(`${i + 1}번: 소재지나 지번이 비어 있습니다.`);
+      if (!isFinite(a)) warn.push(`${i + 1}번: 사정 면적이나 단가가 숫자가 아닙니다.`);
+    });
+    (document.getElementById('sh-sum') as HTMLElement).textContent = Math.round(shTotals.total).toLocaleString('ko-KR');
+    ($('#sh-s1') as HTMLElement).textContent = won(shTotals.land);
+    ($('#sh-s2') as HTMLElement).textContent = won(shTotals.building);
+    ($('#sh-s3') as HTMLElement).textContent = won(shTotals.etc);
+    ($('#sh-tot') as HTMLElement).textContent = won(shTotals.total);
+    ($('#sh-kor') as HTMLElement).textContent = korWon(shTotals.total);
+    ($('#sh-check') as HTMLElement).innerHTML = warn.length
+      ? warn.map((w) => `<div class="row"><span class="k" style="color:var(--stamp)">${esc(w)}</span></div>`).join('')
+      : '<div class="row"><span class="k">빈칸과 면적 차이 문제가 없습니다.</span><span class="v"><span class="pill ok">확인</span></span></div>';
+    store.set('sheetTotal', shTotals.total);
+  }
+  (document.getElementById('sh-body') as HTMLElement).addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    const tr = t.closest('tr');
+    if (!tr || t.getAttribute('data-c') == null) return;
+    sh[+(tr.getAttribute('data-i') || 0)][+(t.getAttribute('data-c') || 0)] = t.value;
+    saveSh();
+    calc();
+  });
+  (document.getElementById('sh-body') as HTMLElement).addEventListener('click', (e) => {
+    const target = e.target as HTMLElement;
+    const d = target.getAttribute('data-del');
+    if (d == null) return;
+    if (target.dataset.armed) {
+      sh.splice(+d, 1);
+      saveSh();
+      drawSheet();
+    } else {
+      target.dataset.armed = '1';
+      target.textContent = '확인';
+      setTimeout(() => {
+        if (target.isConnected) {
+          target.textContent = '삭제';
+          delete target.dataset.armed;
+        }
+      }, 2500);
+    }
+  });
+  $('#sh-add')?.addEventListener('click', () => {
+    sh.push(['토지', '', '', '', '', '', '', '', '', '', '']);
+    saveSh();
+    drawSheet();
+  });
+  $('#sh-land')?.addEventListener('click', () => {
+    const unit = store.get<number>('landUnit');
+    const area = store.get<number>('landArea');
+    if (unit == null || !isFinite(unit)) {
+      toast('공시지가기준법 화면을 먼저 열어 계산하세요');
+      return;
+    }
+    const a = area != null ? String(area) : '';
+    sh.push(['토지', '', '', '', '', '', a, a, Math.round(unit).toLocaleString('ko-KR'), '', '공시지가기준법']);
+    saveSh();
+    drawSheet();
+    toast('토지 행을 추가했습니다. 소재지와 지번을 채우세요');
+  });
+  $('#sh-round')?.addEventListener('change', () => {
+    store.set('shRound', ($('#sh-round') as HTMLSelectElement).value);
+    calc();
+  });
+  {
+    const r = store.get<string>('shRound');
+    if (r) ($('#sh-round') as HTMLSelectElement).value = r;
+  }
+  const SHH = ['번호', '구분', '소재지', '지번', '지목·용도(공부)', '지목·용도(사정)', '용도지역·구조', '면적 공부(㎡)', '면적 사정(㎡)', '단가(원/㎡)', '금액(원)', '비고'];
+  function shRows() {
+    return sh
+      .map((r, i) => {
+        const a = shTotals.amounts[i];
+        return [i + 1, r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], isFinite(a) ? Math.round(a) : '', r[10]];
+      })
+      .concat([['', '합계', '', '', '', '', '', '', '', '', Math.round(shTotals.total), '']]);
+  }
+  $('#sh-copy')?.addEventListener('click', () => copyText([SHH, ...shRows()].map((r) => r.join('\t')).join('\n')));
+  $('#sh-csv')?.addEventListener('click', async () => {
+    const mod = await import('../../store/download');
+    mod.saveFile(`감정평가명세표_${todayStr()}.csv`, csvOf([SHH, ...shRows()]));
+  });
+  $('#sh-kor-copy')?.addEventListener('click', () => copyText(($('#sh-kor') as HTMLElement).textContent || ''));
+  $('#sh-to-report')?.addEventListener('click', () => {
+    store.set('reportAmount', Math.round(shTotals.total));
+    location.href = new URL('../report/', location.href).href;
+  });
+
+  drawSheet();
+</script>

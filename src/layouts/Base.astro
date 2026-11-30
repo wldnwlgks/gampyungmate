@@ -1,0 +1,96 @@
+---
+import '../styles/global.css';
+import { siteConfig, siteUrl } from '../site-config';
+
+export interface Props {
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const canonical = siteUrl(Astro.url.pathname.replace(base, ''));
+const pageTitle = title === siteConfig.siteName ? title : `${title} · ${siteConfig.siteName}`;
+---
+
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>{pageTitle}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={canonical} />
+<meta property="og:type" content="website" />
+<meta property="og:title" content={pageTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href={`${base}favicon.svg`} />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" />
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1><small>GAMPYUNGMATE</small>감평메이트</h1>
+    <p>건 정보는 붙여넣고, 서류는 끌어다 놓고, 사무소 양식은 채워서 바로 저장. 감정평가사와 보조 직원의 하루 일을 줄여 주는 업무 도우미입니다.</p>
+    <div class="hdr-tools">
+      <div class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+        <input id="q" type="search" placeholder="도구·양식·사이트 검색 (예: 부가세, 등기부, 평당, 용적률)" autocomplete="off" aria-label="전체 검색" />
+        <kbd>/</kbd>
+        <div class="sres" id="sres" hidden></div>
+      </div>
+      <div class="inp casepick"><span class="u">작업 중인 건</span><select id="cur-case" aria-label="작업 중인 건"></select></div>
+      <div class="seg" role="group" aria-label="역할별 보기">
+        <button type="button" data-role="all" aria-pressed="true">전체</button>
+        <button type="button" data-role="a" aria-pressed="false">평가사</button>
+        <button type="button" data-role="s" aria-pressed="false">보조 업무</button>
+      </div>
+    </div>
+  </header>
+  <div class="ad ad-top" data-slot="top" aria-label="광고"></div>
+
+  <nav class="side" aria-label="도구 목록">
+    <a href={`${base}`} data-r="as">업무 흐름</a>
+    <a href={`${base}case/`} data-r="as">건 정보·첨부·내 양식</a>
+    <div class="grp" data-r="as">접수·정산</div>
+    <a href={`${base}tracker/`} data-r="as">진행·수금 관리표</a>
+    <a href={`${base}fee/`} data-r="as">수수료 견적</a>
+    <a href={`${base}invoice/`} data-r="s">세금계산서</a>
+    <a href={`${base}docs/`} data-r="as">서류 발급처·사이트</a>
+    <div class="grp" data-r="as">변환</div>
+    <a href={`${base}area/`} data-r="as">면적·단가 환산</a>
+    <a href={`${base}ratio/`} data-r="as">건폐율·용적률</a>
+    <div class="grp" data-r="a">평가 계산</div>
+    <a href={`${base}time/`} data-r="as">시점수정(지가변동률)</a>
+    <a href={`${base}land/`} data-r="a">공시지가기준법</a>
+    <a href={`${base}sales/`} data-r="a">거래사례비교·시산가액 조정</a>
+    <a href={`${base}cost/`} data-r="a">원가법(감가수정)</a>
+    <a href={`${base}income/`} data-r="a">수익환원법</a>
+    <a href={`${base}desk/`} data-r="as">탁상감정·담보검토</a>
+    <div class="grp" data-r="as">평가서·양식</div>
+    <a href={`${base}photos/`} data-r="as">사진대지</a>
+    <a href={`${base}sheet/`} data-r="as">감정평가명세표</a>
+    <a href={`${base}report/`} data-r="as">평가서 작성 도우미</a>
+    <div class="grp" data-r="as">안내</div>
+    <a href={`${base}about/`} data-r="as">이용 안내·백업</a>
+    <div class="ad ad-side" data-slot="side" aria-label="광고"></div>
+  </nav>
+
+  <main>
+    <slot />
+    <div class="ad ad-content" data-slot="content" aria-label="광고"></div>
+  </main>
+
+  <footer>
+    계산 결과와 양식은 업무 보조용 참고 자료입니다. 보고서·견적·세금계산서에 쓰기 전에 원자료와 최신 법령·고시로 확인하세요. 입력한 자료는 이 브라우저에만 저장됩니다.
+    <a href={`${base}about/`} style="color:var(--accent)">이용 안내·백업</a> · 2026. 11. 판
+  </footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<textarea id="copybuf" aria-hidden="true" tabindex="-1"></textarea>
+
+<script>
+  import '../scripts/app-shell';
+</script>
+</body>
+</html>

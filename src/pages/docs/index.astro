@@ -1,0 +1,30 @@
+---
+import Base from '../../layouts/Base.astro';
+import { SITE_LINKS, DOCS_WHERE } from '../../lib/search-index';
+---
+
+<Base title="서류 발급처·자주 쓰는 사이트" description="등기부, 대장, 토지이용계획, 실거래가 등 자료 조사에 쓰는 사이트 모음.">
+  <section class="tool on" id="t-docs">
+    <h2>서류 발급처·자주 쓰는 사이트</h2>
+    <p class="lead">공부서류 발급과 가격자료 조사에 쓰는 사이트입니다. 누르면 새 탭에서 열립니다.</p>
+    <div class="card" style="margin-bottom:16px">
+      <h3>어떤 서류를 어디서 떼나</h3>
+      <div class="tbl">
+        <table class="ref">
+          <thead><tr><th>서류·자료</th><th>주로 쓰는 곳</th><th>메모</th></tr></thead>
+          <tbody>
+            {DOCS_WHERE.map(([name, where, memo]) => (
+              <tr><td><b>{name}</b></td><td>{where}</td><td class="tag">{memo}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="links">
+      {SITE_LINKS.map(([name, u, desc]) => (
+        <a class="lk" href={u} target="_blank" rel="noopener"><b>{name}</b><span>{desc}</span><code>{u.replace('https://', '')}</code></a>
+      ))}
+    </div>
+    <p class="note">사이트 주소와 메뉴는 바뀔 수 있습니다. 열리지 않는 곳이 있으면 알려주세요.</p>
+  </section>
+</Base>

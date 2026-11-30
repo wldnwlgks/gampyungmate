@@ -1,0 +1,551 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="건 정보·첨부·내 양식" description="붙여넣기로 건 정보를 채우고, 첨부 서류를 모으고, 사무소 양식을 자동으로 채웁니다.">
+  <section class="tool on" id="t-case">
+    <h2>건 정보·첨부·내 양식</h2>
+    <p class="lead">한 건의 정보를 여기 한 번만 적으면 사진대지, 평가서 문구, 세금계산서, 탁상감정, 사무소 양식에 자동으로 들어갑니다. 의뢰 메일이나 서류 내용을 붙여넣으면 칸이 알아서 채워지고, 받은 서류는 이 건의 자료함에 모아 둡니다.</p>
+    <div class="card casebar">
+      <div><span class="tag">작업 중인 건</span><br /><b id="cs-title"></b></div>
+      <div class="tag">맨 위 '작업 중인 건'에서 다른 건으로 바꾸거나 새 건을 만들 수 있습니다.</div>
+    </div>
+    <div class="panel">
+      <div class="card">
+        <h3>1. 붙여넣기로 채우기</h3>
+        <textarea id="cs-paste" class="cs-area" aria-label="붙여넣을 내용" placeholder={"의뢰 메일, 등기사항증명서, 건축물대장, 토지이용계획 내용을 그대로 붙여넣으세요.\n\n예)\n의뢰인: ○○은행 ○○지점\n소재지: 경기도 ○○시 ○○동 123-4\n면적 330㎡, 제2종일반주거지역\n기준시점 2026. 11. 20., 대출 3억"}></textarea>
+        <div class="btns">
+          <button type="button" class="pri" id="cs-parse">자동 추출</button>
+          <label class="chk" style="border:0;padding:6px 4px"><input type="checkbox" id="cs-over" />이미 적힌 칸도 덮어쓰기</label>
+        </div>
+        <div class="out" id="cs-msg" hidden></div>
+        <p class="note">자동 추출은 이 브라우저 안에서 바로 처리되고 서버로 보내지 않습니다. 주민등록번호 같은 개인 식별번호는 붙여넣기 전에 지워 주세요.</p>
+      </div>
+      <div class="card">
+        <h3>2. 건 정보 확인</h3>
+        <div class="grid2" id="cs-fields"></div>
+        <div class="out" id="cs-kor" style="margin-top:12px"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>3. 첨부 자료함 <span class="tag" id="at-count"></span></h3>
+      <div class="btns" style="margin-top:0">
+        <label class="filebtn pri"><input type="file" id="at-file" multiple aria-label="파일 첨부" /><span>파일 첨부</span></label>
+        <button type="button" id="at-zip">모두 묶어 저장 (ZIP)</button>
+        <button type="button" id="at-name">정리된 파일 이름 복사</button>
+      </div>
+      <div class="drop" id="at-drop">등기부·대장 PDF, 도면, 사진, 캡처 등 아무 파일이나 끌어다 놓으세요. 화면 캡처는 이 화면에서 Ctrl+V로 바로 붙여넣을 수 있습니다. 파일 이름으로 분류를 짐작하고, 저장할 때는 '평가번호_분류' 이름으로 정리합니다.</div>
+      <div class="tbl" style="margin-top:12px"><table class="at"><thead><tr><th></th><th>파일</th><th>분류</th><th></th></tr></thead><tbody id="at-list"></tbody></table></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>4. 내 양식 채우기</h3>
+      <div class="steps3">
+        <div><b>① 양식에 자리 표시</b>사무소 워드·엑셀·한글 양식에서 채울 자리에 {`{{평가번호}}, {{소재지}}`}처럼 적습니다.</div>
+        <div><b>② 양식 올리기</b>DOCX, XLSX, HWPX 파일을 올립니다. 한 번 올리면 계속 남아 있습니다.</div>
+        <div><b>③ 채워서 저장</b>작업 중인 건의 정보가 들어간 새 파일이 저장됩니다. 서식은 그대로 둡니다.</div>
+      </div>
+      <div class="btns" style="margin-top:0">
+        <label class="filebtn pri"><input type="file" id="tp-file" accept=".docx,.xlsx,.hwpx,.hwp,.doc,.xls" multiple aria-label="양식 올리기" /><span>양식 올리기</span></label>
+        <button type="button" id="tp-tokens">쓸 수 있는 {`{{필드}}`} 목록 복사</button>
+        <button type="button" id="tp-sample">시작 샘플 양식 만들어 보기</button>
+      </div>
+      <div class="tbl" style="margin-top:12px"><table class="at"><thead><tr><th></th><th>양식</th><th></th></tr></thead><tbody id="tp-list"></tbody></table></div>
+      <div class="out" id="tp-msg" hidden></div>
+      <p class="note">한글 HWP 파일은 구조상 읽을 수 없어, 한글에서 '다른 이름으로 저장 → HWPX'로 바꿔 올려야 합니다. 한 문단 안에 {`{{필드}}`}가 있으면 그 문단은 첫 글자 서식으로 통일될 수 있으니, 필드는 되도록 표 칸이나 따로 된 줄에 두세요. 사무소 양식이 아직 없다면 <a href="../forms/" style="color:var(--accent)">참고용 기본 양식·체크리스트</a>를 먼저 보세요. 양식 파일은 이 브라우저에만 저장됩니다.</p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { $ } from '../../lib/ui';
+  import { toast, copyText } from '../../lib/ui';
+  import { num } from '../../lib/format';
+  import { krDate, todayStr } from '../../lib/date';
+  import { kor } from '../../lib/korean-number';
+  import { idb } from '../../store/idb';
+  import { getJSZip, getPdfJs } from '../../lib/lazy-libs';
+  import { parseText } from '../../lib/parse/case-text';
+  import { CASE_FIELDS, MONEY_FIELDS } from '../../lib/case-fields';
+  import { getTracker, saveTracker, getCurrentCaseId, setCurrentCaseId, newCase, caseLabel, caseAddress, type CaseRecord } from '../../lib/case-store';
+  import { addImageFiles } from '../../lib/photo-pipeline';
+  import { PY } from '../../lib/format';
+
+  function esc(s: unknown): string {
+    return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
+  }
+
+  let trk = getTracker();
+  let curId = getCurrentCaseId(trk);
+  const curCase = () => trk.find((r) => r.id === curId) || null;
+
+  /* ---------- 2. 건 정보 확인 ---------- */
+  function drawCaseForm() {
+    const r = curCase() || ({} as Partial<CaseRecord>);
+    ($('#cs-title') as HTMLElement).textContent = curCase() ? caseLabel(curCase()!) : '건이 없습니다';
+    ($('#cs-fields') as HTMLElement).innerHTML = CASE_FIELDS.map(({ key, label, type }) =>
+      type === 'area'
+        ? `<label class="f span2">${esc(label)}<textarea id="cf-${key}" data-cf="${key}" rows="3" class="cs-area">${esc((r as any)[key] || '')}</textarea></label>`
+        : `<label class="f ${key === 'o' ? 'span2' : ''}">${esc(label)}<div class="inp"><input id="cf-${key}" data-cf="${key}" ${
+            type === 'date' ? 'type="date"' : MONEY_FIELDS.includes(key) || key === 'ar' ? 'inputmode="decimal"' : ''
+          } value="${esc((r as any)[key] || '')}" style="${type === 'date' || MONEY_FIELDS.includes(key) || key === 'ar' ? '' : 'font-family:var(--sans)'}" /></div></label>`
+    ).join('');
+    const val = num((r as any).val);
+    ($('#cs-kor') as HTMLElement).textContent = val > 0 ? `금${kor(val)}원정 (₩${Math.floor(val).toLocaleString('ko-KR')})` : '';
+  }
+  ($('#cs-fields') as HTMLElement).addEventListener('input', (e) => {
+    const k = (e.target as HTMLElement).getAttribute('data-cf');
+    if (!k) return;
+    let r = curCase();
+    if (!r) {
+      r = newCase();
+      trk.unshift(r);
+      curId = r.id;
+      setCurrentCaseId(r.id);
+    }
+    (r as any)[k] = (e.target as HTMLInputElement).value;
+    saveTracker(trk);
+    ($('#cs-title') as HTMLElement).textContent = caseLabel(r);
+    if (k === 'val') {
+      const val = num((e.target as HTMLInputElement).value);
+      ($('#cs-kor') as HTMLElement).textContent = val > 0 ? `금${kor(val)}원정 (₩${Math.floor(val).toLocaleString('ko-KR')})` : '';
+    }
+  });
+  ($('#cs-fields') as HTMLElement).addEventListener('change', (e) => {
+    const k = (e.target as HTMLElement).getAttribute('data-cf');
+    if (k && MONEY_FIELDS.includes(k)) {
+      const v = num((e.target as HTMLInputElement).value);
+      if (isFinite(v)) (e.target as HTMLInputElement).value = Math.round(v).toLocaleString('ko-KR');
+    }
+  });
+
+  /* ---------- 1. 붙여넣기로 채우기 ---------- */
+  function fillCase(o: Record<string, string>, src: string) {
+    let r = curCase();
+    if (!r) {
+      r = newCase();
+      trk.unshift(r);
+      curId = r.id;
+      setCurrentCaseId(r.id);
+    }
+    const over = ($('#cs-over') as HTMLInputElement).checked;
+    const done: string[] = [];
+    CASE_FIELDS.forEach(({ key, label }) => {
+      const v = (o as any)[key];
+      if (v == null || v === '') return;
+      const existing = (r as any)[key];
+      if (existing && !over && !/^\(예시\)|○/.test(existing)) return;
+      (r as any)[key] = String(v);
+      done.push(label);
+    });
+    saveTracker(trk);
+    drawCaseForm();
+    const msg = $('#cs-msg') as HTMLElement;
+    msg.hidden = false;
+    msg.textContent = done.length
+      ? `${src}: ${done.length}칸을 채웠습니다 (${done.join(', ')}). 틀린 곳은 오른쪽에서 고치세요.`
+      : `${src}: 새로 채울 칸을 찾지 못했습니다.${over ? '' : ' 이미 적힌 칸은 그대로 둡니다. 덮어쓰려면 체크하세요.'}`;
+  }
+  $('#cs-parse')?.addEventListener('click', () => {
+    const t = ($('#cs-paste') as HTMLTextAreaElement).value;
+    if (!t.trim()) {
+      toast('먼저 내용을 붙여넣으세요');
+      return;
+    }
+    fillCase(parseText(t) as Record<string, string>, '자동 추출');
+  });
+
+  /* ---------- 3. 첨부 자료함 ---------- */
+  const ATAGS = ['등기사항증명서', '토지대장', '건축물대장', '토지이용계획', '지적도', '도면', '임대차자료', '사진', '탁상감정', '평가서', '기타'];
+  function guessTag(n: string): string {
+    const s = n.toLowerCase();
+    if (/등기|등본/.test(s)) return '등기사항증명서';
+    if (/토지대장|임야대장/.test(s)) return '토지대장';
+    if (/건축물|대장/.test(s)) return '건축물대장';
+    if (/이용계획|토지이음/.test(s)) return '토지이용계획';
+    if (/지적|임야도/.test(s)) return '지적도';
+    if (/도면|평면|배치/.test(s)) return '도면';
+    if (/임대|계약/.test(s)) return '임대차자료';
+    if (/탁상/.test(s)) return '탁상감정';
+    if (/\.(jpe?g|png|heic|webp|gif)$/.test(s)) return '사진';
+    return '기타';
+  }
+  interface Att {
+    id: string;
+    caseId: string;
+    name: string;
+    type: string;
+    tag: string;
+    added: number;
+    blob: Blob;
+  }
+  let atts: Att[] = [];
+  async function drawAtt() {
+    atts = curId ? (await idb.all<Att>('a')).filter((a) => a.caseId === curId).sort((a, b) => a.added - b.added) : [];
+    ($('#at-list') as HTMLElement).innerHTML = atts.length
+      ? atts
+          .map(
+            (a, i) => `<tr data-i="${i}"><td>${
+              /^image\//.test(a.type) ? `<img class="at-th" src="${URL.createObjectURL(a.blob)}" alt="" />` : `<span class="at-ext">${esc((a.name.split('.').pop() || '').toUpperCase().slice(0, 4))}</span>`
+            }</td>
+      <td style="min-width:160px">${esc(a.name)}<div class="tag">${(a.blob.size / 1024).toFixed(0)}KB</div></td>
+      <td><select data-at="tag" aria-label="분류">${ATAGS.map((t) => `<option ${t === a.tag ? 'selected' : ''}>${t}</option>`).join('')}</select></td>
+      <td class="acts" style="white-space:nowrap">${/^image\//.test(a.type) ? '<button type="button" class="x" data-aa="ph">사진대지로</button>' : ''}${
+              /pdf/.test(a.type) ? '<button type="button" class="x" data-aa="pdf">PDF 쪽을 사진대지로</button>' : ''
+            }<button type="button" class="x" data-aa="save">저장</button><button type="button" class="x" data-aa="del">삭제</button></td></tr>`
+          )
+          .join('')
+      : '<tr><td colspan="4" class="tag">이 건에 첨부한 자료가 없습니다. 파일을 끌어다 놓거나 캡처를 붙여넣으세요.</td></tr>';
+    ($('#at-count') as HTMLElement).textContent = atts.length ? `${atts.length}개` : '';
+  }
+  async function addAtts(files: FileList | File[]) {
+    let r = curCase();
+    if (!r) {
+      r = newCase();
+      trk.unshift(r);
+      curId = r.id;
+      setCurrentCaseId(r.id);
+    }
+    let n = 0;
+    for (const f of Array.from(files || [])) {
+      const name = f.name && f.name !== 'image.png' ? f.name : `캡처_${new Date().toTimeString().slice(0, 8).replace(/:/g, '')}.png`;
+      await idb.put({ id: 'a' + Math.random().toString(36).slice(2, 10), caseId: curId, name, type: f.type || '', blob: f, tag: guessTag(name), added: Date.now() + n }, 'a');
+      n++;
+    }
+    await drawAtt();
+    if (n) toast(n + '개를 첨부했습니다');
+  }
+  ($('#at-file') as HTMLInputElement).addEventListener('change', (e) => {
+    const input = e.target as HTMLInputElement;
+    addAtts(input.files!);
+    input.value = '';
+  });
+  const atDrop = $('#at-drop') as HTMLElement;
+  ['dragenter', 'dragover'].forEach((t) =>
+    atDrop.addEventListener(t, (e: Event) => {
+      const de = e as DragEvent;
+      if (de.dataTransfer && Array.from(de.dataTransfer.types).includes('Files')) {
+        de.preventDefault();
+        atDrop.classList.add('over');
+      }
+    })
+  );
+  ['dragleave', 'drop'].forEach((t) => atDrop.addEventListener(t, () => atDrop.classList.remove('over')));
+  atDrop.addEventListener('drop', (e: DragEvent) => {
+    e.preventDefault();
+    if (e.dataTransfer) addAtts(e.dataTransfer.files);
+  });
+  ($('#at-list') as HTMLElement).addEventListener('change', async (e) => {
+    const t = e.target as HTMLSelectElement;
+    if (t.getAttribute('data-at') !== 'tag') return;
+    const a = atts[+(t.closest('tr')?.getAttribute('data-i') || 0)];
+    a.tag = t.value;
+    await idb.put(a, 'a');
+  });
+  const safeName = (s: unknown) => String(s || '').replace(/[\\/:*?"<>|]/g, '').trim();
+  function attName(a: Att): string {
+    const r = curCase() || ({} as Partial<CaseRecord>);
+    const ext = (a.name.includes('.') ? a.name.split('.').pop() : '') || '';
+    const same = atts.filter((x) => x.tag === a.tag);
+    const k = same.indexOf(a) + 1;
+    return `${safeName((r as any).no || (r as any).c || '건')}_${a.tag}${same.length > 1 ? '_' + k : ''}${ext ? '.' + ext.toLowerCase() : ''}`;
+  }
+  ($('#at-list') as HTMLElement).addEventListener('click', async (e) => {
+    const target = e.target as HTMLElement;
+    const act = target.getAttribute('data-aa');
+    if (!act) return;
+    const a = atts[+(target.closest('tr')?.getAttribute('data-i') || 0)];
+    if (act === 'ph') {
+      await addImageFiles([new File([a.blob], a.name, { type: a.type })], curId);
+      location.href = new URL('../photos/', location.href).href;
+    } else if (act === 'pdf') {
+      await pdfToPhotos(a.blob);
+    } else if (act === 'save') {
+      const { saveFile } = await import('../../store/download');
+      await saveFile(attName(a), a.blob);
+    } else if (act === 'del') {
+      if (target.dataset.armed) {
+        await idb.del(a.id, 'a');
+        drawAtt();
+      } else {
+        target.dataset.armed = '1';
+        target.textContent = '한 번 더';
+        setTimeout(() => {
+          if (target.isConnected) {
+            target.textContent = '삭제';
+            delete target.dataset.armed;
+          }
+        }, 2500);
+      }
+    }
+  });
+  $('#at-zip')?.addEventListener('click', async () => {
+    if (!atts.length) {
+      toast('첨부한 자료가 없습니다');
+      return;
+    }
+    if (!(await getJSZip())) {
+      toast('압축 도구를 불러오지 못했습니다. 인터넷 연결을 확인하세요');
+      return;
+    }
+    const JSZip = (window as any).JSZip;
+    const z = new JSZip();
+    atts.forEach((a) => z.file(attName(a), a.blob));
+    const r = curCase() || ({} as Partial<CaseRecord>);
+    toast('묶는 중…');
+    const { saveFile } = await import('../../store/download');
+    await saveFile(`${safeName((r as any).no || (r as any).c || '건')}_첨부자료.zip`, await z.generateAsync({ type: 'blob' }));
+  });
+  $('#at-name')?.addEventListener('click', () => copyText(atts.map((a) => attName(a)).join('\n') || '첨부 없음'));
+
+  async function pdfToPhotos(blob: Blob) {
+    if (!(await getPdfJs())) {
+      toast('PDF 도구를 불러오지 못했습니다');
+      return;
+    }
+    try {
+      toast('PDF를 그림으로 바꾸는 중…');
+      const pdfjsLib = (window as any).pdfjsLib;
+      const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), disableWorker: true }).promise;
+      const files: File[] = [];
+      const n = Math.min(doc.numPages, 12);
+      for (let i = 1; i <= n; i++) {
+        const pg = await doc.getPage(i);
+        const vp = pg.getViewport({ scale: 1 });
+        const sc = 1600 / Math.max(vp.width, vp.height);
+        const v2 = pg.getViewport({ scale: sc });
+        const c = document.createElement('canvas');
+        c.width = v2.width;
+        c.height = v2.height;
+        await pg.render({ canvasContext: c.getContext('2d'), viewport: v2 }).promise;
+        const b: Blob = await new Promise((res) => c.toBlob((bb) => res(bb!), 'image/jpeg', 0.9));
+        files.push(new File([b], `PDF_${i}쪽.jpg`, { type: 'image/jpeg' }));
+      }
+      const added = await addImageFiles(files, curId);
+      for (const p of added) {
+        p.cat = '위치도';
+        await idb.put(p, 'p');
+      }
+      location.href = new URL('../photos/', location.href).href;
+      if (doc.numPages > 12) toast('앞의 12쪽만 넣었습니다');
+    } catch {
+      toast('PDF를 읽지 못했습니다');
+    }
+  }
+
+  /* ---------- 4. 내 양식 채우기 ---------- */
+  interface Tpl {
+    id: string;
+    name: string;
+    ext: 'docx' | 'xlsx' | 'hwpx';
+    added: number;
+    blob: Blob;
+  }
+  const TPL_DEF: Record<string, { files: RegExp; p: RegExp; t: RegExp }> = {
+    docx: { files: /^word\/(document|header\d*|footer\d*)\.xml$/, p: /<w:p[ >][\s\S]*?<\/w:p>/g, t: /(<w:t(?:\s[^>]*)?>)([\s\S]*?)<\/w:t>/g },
+    xlsx: { files: /^xl\/(sharedStrings|worksheets\/sheet\d+)\.xml$/, p: /<(?:si|is)>[\s\S]*?<\/(?:si|is)>/g, t: /(<t(?:\s[^>]*)?>)([\s\S]*?)<\/t>/g },
+    hwpx: { files: /^Contents\/(section\d+|header)\.xml$/, p: /<hp:p[ >][\s\S]*?<\/hp:p>/g, t: /(<hp:t(?:\s[^>]*)?>)([\s\S]*?)<\/hp:t>/g },
+  };
+  const xmlEsc = (s: string) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const xmlUnesc = (s: string) =>
+    s
+      .replace(/&#x([0-9a-f]+);/gi, (_m, h) => String.fromCodePoint(parseInt(h, 16)))
+      .replace(/&#(\d+);/g, (_m, d) => String.fromCodePoint(+d))
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&apos;/g, "'")
+      .replace(/&amp;/g, '&');
+  function fillXml(xml: string, paraRe: RegExp, tRe: RegExp, map: Record<string, string>, found: Set<string>): string {
+    return xml.replace(paraRe, (para) => {
+      const ts: string[] = [];
+      para.replace(tRe, (m, _open, txt) => {
+        ts.push(txt.replace(/<[^>]+>/g, ''));
+        return m;
+      });
+      const joined = xmlUnesc(ts.join(''));
+      if (!/\{\{[^}]+\}\}/.test(joined)) return para;
+      const out = joined.replace(/\{\{\s*([^}]+?)\s*\}\}/g, (m, k) => {
+        found.add(k);
+        return k in map && map[k] !== '' ? map[k] : m;
+      });
+      let idx = 0;
+      return para.replace(tRe, (m, open, _txt) => {
+        const v = idx++ === 0 ? xmlEsc(out) : '';
+        return open.replace(/>$/, '') + (open.includes('xml:space') || !/w:t/.test(open) ? '' : ' xml:space="preserve"') + '>' + v + m.slice(m.lastIndexOf('</'));
+      });
+    });
+  }
+  function tokenMap(): Record<string, string> {
+    const r = (curCase() || {}) as any;
+    const m: Record<string, string> = {};
+    CASE_FIELDS.forEach(({ key, token, type }) => {
+      let v = r[key] || '';
+      if (type === 'date' && v) v = krDate(v);
+      if (MONEY_FIELDS.includes(key) && v) v = Math.round(num(v)).toLocaleString('ko-KR');
+      m[token] = v;
+    });
+    const val = num(r.val);
+    const amt = num(r.amt);
+    m['감정평가액한글'] = val > 0 ? `금${kor(val)}원정` : '';
+    m['면적평'] = num(r.ar) > 0 ? (num(r.ar) / PY).toFixed(2) : '';
+    m['부가세'] = amt > 0 ? Math.floor(amt * 0.1).toLocaleString('ko-KR') : '';
+    m['청구합계'] = amt > 0 ? (amt + Math.floor(amt * 0.1)).toLocaleString('ko-KR') : '';
+    m['오늘'] = krDate(todayStr());
+    m['소재지전체'] = caseAddress(r);
+    return m;
+  }
+  let tpls: Tpl[] = [];
+  async function scanTpl(t: Tpl): Promise<Set<string>> {
+    if (!(await getJSZip())) return new Set();
+    const JSZip = (window as any).JSZip;
+    const z = await JSZip.loadAsync(t.blob);
+    const D = TPL_DEF[t.ext];
+    const f = new Set<string>();
+    for (const name of Object.keys(z.files)) {
+      if (!D.files.test(name)) continue;
+      fillXml(await z.file(name).async('string'), D.p, D.t, {}, f);
+    }
+    return f;
+  }
+  async function drawTpls() {
+    tpls = (await idb.all<Tpl>('t')).sort((a, b) => a.added - b.added);
+    ($('#tp-list') as HTMLElement).innerHTML = tpls.length
+      ? tpls
+          .map(
+            (t, i) =>
+              `<tr data-i="${i}"><td><span class="at-ext">${t.ext.toUpperCase()}</span></td><td style="min-width:150px">${esc(t.name)}<div class="tag" id="tp-f-${i}"></div></td><td class="acts" style="white-space:nowrap"><button type="button" class="x pri-x" data-tp="fill">이 건으로 채워서 저장</button><button type="button" class="x" data-tp="del">삭제</button></td></tr>`
+          )
+          .join('')
+      : '<tr><td colspan="3" class="tag">아직 올린 양식이 없습니다.</td></tr>';
+    for (let i = 0; i < tpls.length; i++) {
+      scanTpl(tpls[i]).then((f) => {
+        const el = document.getElementById('tp-f-' + i);
+        if (el) el.textContent = f.size ? '필드 ' + f.size + '개: ' + Array.from(f).slice(0, 8).join(', ') + (f.size > 8 ? ' …' : '') : '{{필드}}가 없습니다. 양식에 {{평가번호}}처럼 넣어 주세요.';
+      });
+    }
+  }
+  ($('#tp-file') as HTMLInputElement).addEventListener('change', async (e) => {
+    const input = e.target as HTMLInputElement;
+    const fs = Array.from(input.files || []);
+    input.value = '';
+    for (const f of fs) {
+      const ext = (f.name.split('.').pop() || '').toLowerCase();
+      if (ext === 'hwp') {
+        toast('HWP 파일은 읽을 수 없습니다. 한글에서 다른 이름으로 저장 → HWPX로 바꿔 올려 주세요');
+        continue;
+      }
+      if (ext === 'doc' || ext === 'xls') {
+        toast('예전 형식입니다. DOCX·XLSX로 저장해 올려 주세요');
+        continue;
+      }
+      if (!TPL_DEF[ext]) {
+        toast(f.name + ': DOCX, XLSX, HWPX만 됩니다');
+        continue;
+      }
+      await idb.put({ id: 't' + Math.random().toString(36).slice(2, 10), name: f.name, ext, blob: f, added: Date.now() }, 't');
+    }
+    drawTpls();
+  });
+  ($('#tp-list') as HTMLElement).addEventListener('click', async (e) => {
+    const target = e.target as HTMLElement;
+    const act = target.getAttribute('data-tp');
+    if (!act) return;
+    const t = tpls[+(target.closest('tr')?.getAttribute('data-i') || 0)];
+    if (act === 'del') {
+      if (target.dataset.armed) {
+        await idb.del(t.id, 't');
+        drawTpls();
+      } else {
+        target.dataset.armed = '1';
+        target.textContent = '한 번 더';
+        setTimeout(() => {
+          if (target.isConnected) {
+            target.textContent = '삭제';
+            delete target.dataset.armed;
+          }
+        }, 2500);
+      }
+      return;
+    }
+    if (!(await getJSZip())) {
+      toast('양식 도구를 불러오지 못했습니다');
+      return;
+    }
+    const JSZip = (window as any).JSZip;
+    try {
+      const z = await JSZip.loadAsync(t.blob);
+      const D = TPL_DEF[t.ext];
+      const map = tokenMap();
+      const found = new Set<string>();
+      for (const name of Object.keys(z.files)) {
+        if (!D.files.test(name)) continue;
+        z.file(name, fillXml(await z.file(name).async('string'), D.p, D.t, map, found));
+      }
+      const empty = Array.from(found).filter((k) => !(k in map) || map[k] === '');
+      const r = (curCase() || {}) as any;
+      const base = `${safeName(r.no || r.c || '건')}_${t.name.replace(/\.[^.]+$/, '')}`;
+      const out = await z.generateAsync({ type: 'blob', mimeType: t.ext === 'hwpx' ? 'application/hwp+zip' : undefined });
+      const { saveFile } = await import('../../store/download');
+      await saveFile(base + '.' + t.ext, out);
+      const msg = $('#tp-msg') as HTMLElement;
+      msg.hidden = false;
+      msg.textContent = `${found.size}개 필드 중 ${found.size - empty.length}개를 채웠습니다.` + (empty.length ? ` 비어 있는 필드: ${empty.join(', ')} (건 정보에 적으면 다음에 채워집니다)` : '');
+    } catch {
+      toast('양식을 읽지 못했습니다. 파일이 손상되었거나 암호가 걸려 있을 수 있습니다');
+    }
+  });
+  $('#tp-tokens')?.addEventListener('click', () =>
+    copyText(CASE_FIELDS.map((c) => `{{${c.token}}}`).concat(['{{감정평가액한글}}', '{{면적평}}', '{{부가세}}', '{{청구합계}}', '{{소재지전체}}', '{{오늘}}']).join('\n'))
+  );
+  $('#tp-sample')?.addEventListener('click', async () => {
+    if (!(await getJSZip())) {
+      toast('도구를 불러오지 못했습니다');
+      return;
+    }
+    const JSZip = (window as any).JSZip;
+    const rows: [string, string][] = [
+      ['평가번호', '{{평가번호}}'],
+      ['의뢰인', '{{의뢰인}}'],
+      ['평가 목적', '{{평가목적}}'],
+      ['소재지', '{{소재지전체}}'],
+      ['면적', '{{면적}}㎡ ({{면적평}}평)'],
+      ['기준시점', '{{기준시점}}'],
+      ['감정평가액', '{{감정평가액}}원 ({{감정평가액한글}})'],
+      ['작성일', '{{작성일}}'],
+    ];
+    const P = (t: string) => `<w:p><w:r><w:t xml:space="preserve">${xmlEsc(t)}</w:t></w:r></w:p>`;
+    const body = P('감정평가 개요 (시작 샘플 양식)') + rows.map(([a, b]) => P(a + ': ' + b)).join('') + P('위 {{필드}} 자리에 건 정보가 채워집니다. 사무소 양식에도 같은 방식으로 넣어 쓰세요.');
+    const z = new JSZip();
+    z.file(
+      '[Content_Types].xml',
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'
+    );
+    z.file(
+      '_rels/.rels',
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'
+    );
+    z.file('word/document.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}</w:body></w:document>`);
+    const blob = await z.generateAsync({ type: 'blob' });
+    await idb.put({ id: 't' + Math.random().toString(36).slice(2, 10), name: '시작_감정평가개요.docx', ext: 'docx', blob, added: Date.now() }, 't');
+    drawTpls();
+    toast('시작 샘플 양식을 목록에 넣었습니다');
+  });
+
+  /* ---------- 어디서든 캡처 붙여넣기 ---------- */
+  document.addEventListener('paste', (e) => {
+    if ((e.target as HTMLElement)?.closest?.('input,textarea')) return;
+    const fs = Array.from(e.clipboardData?.items || [])
+      .filter((i) => i.kind === 'file')
+      .map((i) => i.getAsFile())
+      .filter((f): f is File => !!f);
+    if (!fs.length) return;
+    e.preventDefault();
+    addAtts(fs);
+  });
+
+  drawCaseForm();
+  drawAtt();
+  drawTpls();
+</script>

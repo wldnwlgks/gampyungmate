@@ -1,0 +1,87 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="원가법(감가수정)" description="재조달원가에서 정액법 또는 정률법으로 감가수정해 건물 적산가액을 계산합니다.">
+  <section class="tool on" id="t-cost">
+    <h2>원가법 (감가수정)</h2>
+    <p class="lead">재조달원가에서 정액법 또는 정률법으로 감가수정해 건물 적산가액을 계산합니다.</p>
+    <div class="panel">
+      <div class="card">
+        <h3>입력 <span class="sample">예시값</span></h3>
+        <div class="grid2">
+          <label class="f">재조달원가 단가<div class="inp"><input id="c-unit" inputmode="decimal" value="1,200,000" /><span class="u">원/㎡</span></div></label>
+          <label class="f">연면적<div class="inp"><input id="c-area" inputmode="decimal" value="900" /><span class="u">㎡</span></div></label>
+          <label class="f">경제적 내용연수<div class="inp"><input id="c-life" inputmode="decimal" value="50" /><span class="u">년</span></div></label>
+          <label class="f">경과연수<div class="inp"><input id="c-age" inputmode="decimal" value="12" /><span class="u">년</span></div></label>
+          <label class="f">잔가율<div class="inp"><input id="c-res" inputmode="decimal" value="0" /><span class="u">%</span></div></label>
+          <label class="f">감가 방법<div class="inp"><select id="c-m"><option value="sl" selected>정액법</option><option value="db">정률법</option></select></div></label>
+        </div>
+        <div class="btns"><button type="button" id="c-from-ratio">건폐율 탭의 연면적 가져오기</button></div>
+      </div>
+      <div class="card">
+        <h3>결과</h3>
+        <div class="res">
+          <div class="row"><span class="k">재조달원가</span><span class="v" id="c-rc">–</span></div>
+          <div class="row"><span class="k">감가수정액</span><span class="v" id="c-dep">–</span></div>
+          <div class="row"><span class="k">잔존가치율</span><span class="v" id="c-rate">–</span></div>
+          <div class="row big"><span class="k">적산가액</span><span class="v" id="c-val">–</span></div>
+          <div class="row"><span class="k">㎡당 적산단가</span><span class="v" id="c-u">–</span></div>
+        </div>
+        <div class="formula" id="c-formula"></div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { $, $$ } from '../../lib/ui';
+  import { num, fmt, won, plain } from '../../lib/format';
+  import { calcCost, type DepreciationMethod } from '../../lib/calc/cost';
+  import { store } from '../../store/local';
+  import { toast } from '../../lib/ui';
+
+  function calc() {
+    const method = ($('#c-m') as HTMLSelectElement).value as DepreciationMethod;
+    const r = calcCost({
+      unitCost: num(($('#c-unit') as HTMLInputElement).value),
+      area: num(($('#c-area') as HTMLInputElement).value),
+      usefulLife: num(($('#c-life') as HTMLInputElement).value),
+      age: num(($('#c-age') as HTMLInputElement).value),
+      residualRatePct: num(($('#c-res') as HTMLInputElement).value),
+      method,
+    });
+    ($('#c-rc') as HTMLElement).textContent = won(r.replacementCost);
+    ($('#c-dep') as HTMLElement).textContent = won(r.depreciation);
+    ($('#c-rate') as HTMLElement).textContent = isFinite(r.rate) ? (r.rate * 100).toFixed(2) + '%' : '–';
+    ($('#c-val') as HTMLElement).textContent = won(r.value);
+    ($('#c-u') as HTMLElement).textContent = isFinite(r.unitValue) ? fmt(r.unitValue, 0) + '원/㎡' : '–';
+
+    const N = num(($('#c-life') as HTMLInputElement).value);
+    const n = num(($('#c-age') as HTMLInputElement).value);
+    const R = num(($('#c-res') as HTMLInputElement).value) / 100;
+    let f: string;
+    if (method === 'sl') {
+      f = `잔존율 = 1 − (1 − ${fmt(R * 100, 2)}%) × ${n}/${N} = ${(r.rate * 100).toFixed(2)}%`;
+    } else if (!(R > 0)) {
+      f = '정률법은 잔가율이 0보다 커야 합니다. 잔가율을 입력하세요.';
+    } else {
+      const k = 1 - Math.pow(R, 1 / N);
+      f = `연 감가율 = 1 − ${fmt(R * 100, 2)}%^(1/${N}) = ${(k * 100).toFixed(3)}%\n잔존율 = (1 − ${(k * 100).toFixed(3)}%)^${n} = ${(r.rate * 100).toFixed(2)}%`;
+    }
+    ($('#c-formula') as HTMLElement).textContent = f + (isFinite(r.value) ? `\n적산가액 = ${won(r.replacementCost)} × ${(r.rate * 100).toFixed(2)}% = ${won(r.value)}` : '');
+  }
+  ($$('#t-cost input') as HTMLInputElement[]).forEach((el) => el.addEventListener('input', calc));
+  ($$('#t-cost select') as HTMLSelectElement[]).forEach((el) => el.addEventListener('input', calc));
+  $('#c-from-ratio')?.addEventListener('click', () => {
+    const gfa = store.get<number>('lastGfa');
+    if (gfa != null && isFinite(gfa)) {
+      ($('#c-area') as HTMLInputElement).value = plain(gfa, 2);
+      calc();
+      toast('연면적을 가져왔습니다');
+    } else {
+      toast('건폐율·용적률 화면에서 먼저 층별 면적을 입력하세요');
+    }
+  });
+  calc();
+</script>

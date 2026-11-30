@@ -1,0 +1,114 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="시점수정(지가변동률)" description="기간을 넣으면 월별 행이 만들어지고, 지가변동률을 일할 적용해 시점수정치를 계산합니다.">
+  <section class="tool on" id="t-time">
+    <h2>시점수정 (지가변동률)</h2>
+    <p class="lead">기간을 넣으면 월별 행이 만들어집니다. 각 월의 지가변동률(%)을 입력하면 걸친 일수만큼 일할 적용해 누적 시점수정치를 계산합니다.</p>
+    <div class="panel">
+      <div class="card">
+        <h3>기간</h3>
+        <div class="grid3">
+          <label class="f">시작일 (공시기준일 등)<div class="inp"><input id="t-start" type="date" value="2026-01-01" /></div></label>
+          <label class="f">기준시점<div class="inp"><input id="t-end" type="date" value="2026-11-20" /></div></label>
+          <label class="f">소수점 자리<div class="inp"><select id="t-dp"><option value="3">3자리</option><option value="5" selected>5자리</option><option value="6">6자리</option></select></div></label>
+        </div>
+        <h3 style="margin-top:20px">월별 지가변동률 <span class="sample">예시값</span></h3>
+        <div class="tbl"><table><thead><tr><th>월</th><th>적용일수</th><th>변동률(%)</th><th>월 계수</th></tr></thead><tbody id="t-rows"></tbody></table></div>
+        <p class="note">미리 채운 변동률은 화면 예시입니다. 실제 값은 한국부동산원 부동산통계정보(R-ONE)의 해당 시·군·구, 용도지역별 지가변동률로 바꿔 넣으세요. 아직 고시되지 않은 월을 어떻게 처리할지는 소속 법인 기준을 따르세요.</p>
+      </div>
+      <div class="card">
+        <h3>결과</h3>
+        <div class="res">
+          <div class="row big"><span class="k">시점수정치</span><span class="v" id="t-factor">–</span></div>
+          <div class="row"><span class="k">누적 변동률</span><span class="v" id="t-cum">–</span></div>
+          <div class="row"><span class="k">총 기간</span><span class="v" id="t-days">–</span></div>
+        </div>
+        <div class="formula" id="t-formula"></div>
+        <div class="btns"><button type="button" class="pri" id="t-send">공시지가기준법에 적용</button><button type="button" id="t-clear">변동률 비우기</button></div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { $ } from '../../lib/ui';
+  import { toast } from '../../lib/ui';
+  import { num } from '../../lib/format';
+  import { buildMonthRows, calcTimeFactor, type MonthRow } from '../../lib/calc/time';
+  import { store } from '../../store/local';
+
+  const SAMPLE_RATES = [0.162, 0.118, 0.205, 0.187, 0.211, 0.196, 0.174, 0.152, 0.168, 0.141, 0.139, 0.12];
+  const rates: Record<string, string> = store.get('timeRates') || {};
+  let rows: MonthRow[] = [];
+  let lastFactor = NaN;
+
+  function timeRows() {
+    rows = buildMonthRows(($('#t-start') as HTMLInputElement).value, ($('#t-end') as HTMLInputElement).value);
+    const tb = $('#t-rows') as HTMLElement;
+    if (!rows.length) {
+      tb.innerHTML = '<tr><td colspan="4" class="tag">기준시점이 시작일보다 늦어야 합니다.</td></tr>';
+      calc();
+      return;
+    }
+    rows.forEach((r) => {
+      if (!(r.key in rates)) rates[r.key] = String(SAMPLE_RATES[new Date(r.key + '-01').getUTCMonth()] ?? 0);
+    });
+    tb.innerHTML = rows
+      .map((r) => `<tr><td class="n">${r.key}</td><td class="n">${r.days}/${r.dim}</td><td><input data-key="${r.key}" inputmode="decimal" value="${rates[r.key]}" aria-label="${r.key} 변동률" /></td><td class="n" data-f="${r.key}">–</td></tr>`)
+      .join('');
+    calc();
+  }
+  ($('#t-rows') as HTMLElement).addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    const k = t.getAttribute('data-key');
+    if (k) {
+      rates[k] = t.value;
+      store.set('timeRates', rates);
+      calc();
+    }
+  });
+  ['t-start', 't-end'].forEach((id) => $('#' + id)?.addEventListener('change', timeRows));
+  $('#t-dp')?.addEventListener('change', calc);
+  $('#t-clear')?.addEventListener('click', () => {
+    rows.forEach((r) => (rates[r.key] = ''));
+    store.set('timeRates', rates);
+    timeRows();
+  });
+
+  function calc() {
+    const dp = +($('#t-dp') as HTMLSelectElement).value;
+    const numRates: Record<string, number> = {};
+    rows.forEach((r) => (numRates[r.key] = num(rates[r.key])));
+    const res = calcTimeFactor(rows, numRates, dp);
+    rows.forEach((r) => {
+      const cell = $(`[data-f="${r.key}"]`);
+      if (cell) cell.textContent = r.key in res.monthFactors ? res.monthFactors[r.key].toFixed(6) : '–';
+    });
+    lastFactor = res.factor;
+    ($('#t-factor') as HTMLElement).textContent = res.ok ? res.factor.toFixed(dp) : '변동률을 모두 입력하세요';
+    ($('#t-cum') as HTMLElement).textContent = res.ok ? res.cumPct.toFixed(3) + '%' : '–';
+    ($('#t-days') as HTMLElement).textContent = res.totalDays ? res.totalDays + '일' : '–';
+    const parts = rows
+      .filter((r) => r.key in res.monthFactors)
+      .map((r) => {
+        const v = numRates[r.key];
+        return r.days === r.dim ? `(1+${v}%)` : `(1+${v}%×${r.days}/${r.dim})`;
+      });
+    ($('#t-formula') as HTMLElement).textContent = parts.length
+      ? parts.join(' × ') + (res.ok ? `\n= ${res.rawFactor.toFixed(8)} → ${res.factor.toFixed(dp)} (소수점 ${dp + 1}째 자리 반올림)` : '')
+      : '';
+  }
+  $('#t-send')?.addEventListener('click', () => {
+    if (!isFinite(lastFactor)) {
+      toast('변동률을 모두 입력해야 적용할 수 있습니다');
+      return;
+    }
+    const dp = +($('#t-dp') as HTMLSelectElement).value;
+    store.set('landTimeFactor', lastFactor.toFixed(dp));
+    location.href = new URL('../land/', location.href).href;
+  });
+
+  timeRows();
+</script>

@@ -1,16 +1,104 @@
 ---
+import Base from '../layouts/Base.astro';
+
+const base = import.meta.env.BASE_URL;
+
+const FLOW: [title: string, role: string, desc: string, links: [name: string, href: string][]][] = [
+  ['의뢰 접수·상담', 's', '전화·메일 의뢰를 받아 물건, 목적, 기준시점, 납기를 확인합니다.', [['건 정보에 붙여넣기', `${base}case/`], ['관리표에 등록', `${base}tracker/`]]],
+  ['수수료 견적·계약', 'as', '예상 평가액으로 수수료와 실비, 부가세를 계산해 견적을 보냅니다.', [['수수료 견적', `${base}fee/`]]],
+  ['공부서류 발급·자료 수집', 's', '등기부, 대장, 토지이용계획, 도면과 임대차 자료를 모읍니다.', [['첨부 자료함에 모으기', `${base}case/`], ['자료요청 목록', `${base}forms/#req`], ['서류 발급처', `${base}docs/`]]],
+  ['현장조사', 'a', '위치, 도로, 형상, 이용상황, 건물 상태와 점유를 확인하고 전경·내부·도로·주변 사진을 찍습니다.', [['현장조사 체크리스트', `${base}forms/#site`], ['사진 추가', `${base}photos/`], ['면적·단가 환산', `${base}area/`], ['건폐율·용적률', `${base}ratio/`]]],
+  ['현장 사진 정리·사진대지', 's', '사진을 골라 분류(전경, 내부, 도로 등)와 설명을 붙이고 순서를 맞춰 사진대지를 만듭니다. 위치도·지적도 캡처도 함께 넣습니다.', [['사진대지', `${base}photos/`]]],
+  ['탁상감정(사전 가격 검토)', 'a', '정식 평가 전에 공부와 시세 자료로 대략의 가액과 담보 가능 금액을 검토해 의뢰인에게 알려줍니다.', [['탁상감정·담보검토', `${base}desk/`]]],
+  ['가격자료 조사·분석', 'as', '비교표준지, 거래사례, 지가변동률, 임대료 자료를 수집하고 정리합니다.', [['시점수정', `${base}time/`], ['임대차 조사표', `${base}forms/#lease`], ['실거래가·공시가격 사이트', `${base}docs/`]]],
+  ['평가 산정', 'a', '감정평가방법을 적용해 시산가액을 구하고 조정합니다.', [['공시지가기준법', `${base}land/`], ['거래사례비교·조정', `${base}sales/`], ['원가법', `${base}cost/`], ['수익환원법', `${base}income/`]]],
+  ['평가서 작성', 'as', '평가의견, 산출근거, 명세표를 작성하고 금액 표기와 기재사항을 점검합니다. 보조 직원은 편집과 첨부 정리를 맡습니다.', [['내 양식 채우기', `${base}case/`], ['감정평가명세표', `${base}sheet/`], ['평가서 작성 도우미', `${base}report/`], ['평가의견 문구', `${base}forms/#phr`]]],
+  ['심사·날인·발송', 'as', '심사를 거쳐 서명·날인하고 의뢰인에게 발송합니다.', [['발송 점검표', `${base}forms/#send`]]],
+  ['세금계산서 발행', 's', '공급가액과 세액을 확정해 의뢰인 사업자 정보로 발행합니다.', [['세금계산서', `${base}invoice/`], ['발행 정보 요청 양식', `${base}forms/#taxreq`]]],
+  ['수금·보관·정보체계 등록', 's', '입금을 확인하고, 평가서 원본은 발급일부터 5년, 관련 서류는 2년 이상 보존합니다. 보상 등 등록 대상 감정평가는 발급일부터 40일 안에 감정평가 정보체계에 등록합니다.', [['진행·수금 관리표', `${base}tracker/`], ['자료 백업', `${base}about/`]]],
+];
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<Base title="업무 흐름" description="감정평가 한 건이 접수부터 수금·보관까지 흘러가는 10단계와, 각 단계에서 바로 쓸 도구">
+  <section class="tool on" id="t-home">
+    <h2>업무 흐름</h2>
+    <p class="lead">감정평가 한 건이 처리되는 순서입니다. 단계마다 누가 주로 맡는지와 바로 쓸 도구를 붙여 두었습니다. 위의 '평가사 / 보조 업무' 버튼으로 내 일만 볼 수 있습니다.</p>
+    <div class="panel">
+      <div class="card">
+        <ol class="flow" id="flow">
+          {FLOW.map(([title, role, desc, links]) => (
+            <li data-r={role}>
+              <div>
+                <b>{title}</b>{' '}
+                {role.includes('a') && <span class="who a">평가사</span>}
+                {role.includes('s') && <span class="who s">보조</span>}
+                <p>{desc}</p>
+                <div class="chips">
+                  {links.map(([name, href]) => (
+                    <a href={href}>{name}</a>
+                  ))}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div class="card">
+        <h3>오늘 확인할 것</h3>
+        <div class="res" id="home-today"></div>
+        <div class="btns"><a href={`${base}tracker/`}><button type="button">진행·수금 관리표 열기</button></a></div>
+        <p class="note">관리표에 등록한 건을 기준으로 납기와 미발행 계산서, 미수금을 보여줍니다. 등록 내용은 이 브라우저에만 저장됩니다.</p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { getTracker } from '../lib/case-store';
+  import { ddayOf, regDd, trkCalc } from '../lib/calc/tracker';
+  import { todayStr } from '../lib/date';
+  import { won } from '../lib/format';
+  import { $ } from '../lib/ui';
+
+  function esc(s: unknown): string {
+    return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
+  }
+
+  const today = todayStr();
+  const rows = getTracker();
+  const stats = trkCalc(today, rows);
+  const soon = rows
+    .filter((r) => !r.pd)
+    .map((r) => ({ r, dd: ddayOf(today, r) }))
+    .filter((x): x is { r: (typeof rows)[number]; dd: number } => x.dd != null && x.dd <= 7)
+    .sort((a, b) => a.dd - b.dd);
+  const regs = rows
+    .map((r) => ({ r, d: regDd(today, r) }))
+    .filter((x): x is { r: (typeof rows)[number]; d: number } => x.d != null && x.d <= 10)
+    .sort((a, b) => a.d - b.d);
+
+  const el = $('#home-today');
+  if (el) {
+    el.innerHTML =
+      `<div class="row"><span class="k">진행 중</span><span class="v">${stats.open}건</span></div>` +
+      soon
+        .map(
+          (x) =>
+            `<div class="row"><span class="k">${esc(x.r.c || '(의뢰인 미입력)')} · ${esc(x.r.st)}</span><span class="v dday ${
+              x.dd < 0 ? 'late' : 'soon'
+            }">${x.dd < 0 ? '납기 ' + -x.dd + '일 지남' : x.dd === 0 ? '오늘 납기' : '납기 D-' + x.dd}</span></div>`
+        )
+        .join('') +
+      regs
+        .map(
+          (x) =>
+            `<div class="row"><span class="k">${esc(x.r.c || '(의뢰인 미입력)')} · 정보체계 등록</span><span class="v dday ${
+              x.d < 0 ? 'late' : 'soon'
+            }">${x.d < 0 ? -x.d + '일 지남' : 'D-' + x.d}</span></div>`
+        )
+        .join('') +
+      `<div class="row"><span class="k">발송 후 계산서 미발행</span><span class="v">${stats.noInvoice}건</span></div><div class="row"><span class="k">미수금</span><span class="v">${won(
+        stats.receivable
+      )}</span></div>`;
+  }
+</script>

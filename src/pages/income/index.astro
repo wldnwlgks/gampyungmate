@@ -1,0 +1,72 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="수익환원법" description="보증금·월 임대료로 순수익을 구하고 환원율로 나눠 수익가액을 계산합니다.">
+  <section class="tool on" id="t-income">
+    <h2>수익환원법 (직접환원)</h2>
+    <p class="lead">보증금·월 임대료로 순수익을 구하고 환원율로 나눠 수익가액을 계산합니다.</p>
+    <div class="panel">
+      <div class="card">
+        <h3>입력 <span class="sample">예시값</span></h3>
+        <div class="grid2">
+          <label class="f">보증금 합계<div class="inp"><input id="i-dep" inputmode="decimal" value="50,000,000" /><span class="u">원</span></div></label>
+          <label class="f">월 임대료 합계<div class="inp"><input id="i-rent" inputmode="decimal" value="3,000,000" /><span class="u">원</span></div></label>
+          <label class="f">기타 연 수입 (관리비 등)<div class="inp"><input id="i-oth" inputmode="decimal" value="0" /><span class="u">원</span></div></label>
+          <label class="f">보증금 운용이율<div class="inp"><input id="i-dr" inputmode="decimal" value="2.5" /><span class="u">%</span></div></label>
+          <label class="f">공실·대손률<div class="inp"><input id="i-vac" inputmode="decimal" value="5" /><span class="u">%</span></div></label>
+          <label class="f">운영경비율 (유효총수익 대비)<div class="inp"><input id="i-exp" inputmode="decimal" value="15" /><span class="u">%</span></div></label>
+          <label class="f">환원율<div class="inp"><input id="i-cap" inputmode="decimal" value="4.5" /><span class="u">%</span></div></label>
+        </div>
+      </div>
+      <div class="card">
+        <h3>결과</h3>
+        <div class="res">
+          <div class="row"><span class="k">가능총수익 (PGI)</span><span class="v" id="i-pgi">–</span></div>
+          <div class="row"><span class="k">공실·대손 손실</span><span class="v" id="i-vl">–</span></div>
+          <div class="row"><span class="k">유효총수익 (EGI)</span><span class="v" id="i-egi">–</span></div>
+          <div class="row"><span class="k">운영경비</span><span class="v" id="i-opx">–</span></div>
+          <div class="row"><span class="k">순수익 (NOI)</span><span class="v" id="i-noi">–</span></div>
+          <div class="row big"><span class="k">수익가액</span><span class="v" id="i-val">–</span></div>
+        </div>
+        <div class="formula" id="i-formula"></div>
+        <p class="note">공실률은 임대료와 보증금 운용수익 모두에 적용했습니다. 법인 기준이 다르면 알려주세요.</p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { $$ } from '../../lib/ui';
+  import { num, fmt, won } from '../../lib/format';
+  import { calcIncome } from '../../lib/calc/income';
+  import { $ } from '../../lib/ui';
+
+  function calc() {
+    const r = calcIncome({
+      deposit: num(($('#i-dep') as HTMLInputElement).value),
+      monthlyRent: num(($('#i-rent') as HTMLInputElement).value),
+      otherIncome: num(($('#i-oth') as HTMLInputElement).value) || 0,
+      depositRatePct: num(($('#i-dr') as HTMLInputElement).value),
+      vacancyPct: num(($('#i-vac') as HTMLInputElement).value),
+      opexRatioPct: num(($('#i-exp') as HTMLInputElement).value),
+      capRatePct: num(($('#i-cap') as HTMLInputElement).value),
+    });
+    ($('#i-pgi') as HTMLElement).textContent = won(r.pgi);
+    ($('#i-vl') as HTMLElement).textContent = won(-r.vacancyLoss);
+    ($('#i-egi') as HTMLElement).textContent = won(r.egi);
+    ($('#i-opx') as HTMLElement).textContent = won(-r.opex);
+    ($('#i-noi') as HTMLElement).textContent = won(r.noi);
+    ($('#i-val') as HTMLElement).textContent = won(r.value);
+    const rent = num(($('#i-rent') as HTMLInputElement).value);
+    const dep = num(($('#i-dep') as HTMLInputElement).value);
+    const dr = num(($('#i-dr') as HTMLInputElement).value) / 100;
+    const oth = num(($('#i-oth') as HTMLInputElement).value) || 0;
+    const vac = num(($('#i-vac') as HTMLInputElement).value) / 100;
+    const ex = num(($('#i-exp') as HTMLInputElement).value) / 100;
+    const cap = num(($('#i-cap') as HTMLInputElement).value) / 100;
+    ($('#i-formula') as HTMLElement).textContent = `PGI = ${fmt(rent, 0)}×12 + ${fmt(dep, 0)}×${fmt(dr * 100, 2)}% + ${fmt(oth, 0)}\nNOI = PGI × (1−${fmt(vac * 100, 2)}%) × (1−${fmt(ex * 100, 2)}%)\n수익가액 = NOI ÷ ${fmt(cap * 100, 2)}%`;
+  }
+  ($$('#t-income input') as HTMLInputElement[]).forEach((el) => el.addEventListener('input', calc));
+  calc();
+</script>

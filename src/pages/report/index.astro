@@ -1,0 +1,130 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="평가서 작성 도우미" description="금액 한글 표기, 평가 개요 문구, 기재사항·발송 전 점검을 한 화면에서 처리합니다.">
+  <section class="tool on" id="t-report">
+    <h2>평가서 작성 도우미</h2>
+    <p class="lead">표지 금액의 한글 표기, 평가 개요 문구, 기재사항과 발송 전 점검을 한 화면에서 처리합니다.</p>
+    <div class="panel">
+      <div class="card">
+        <h3>금액 한글 표기</h3>
+        <label class="f">금액<div class="inp"><input id="rp-amt" inputmode="decimal" value="514,800,000" /><span class="u">원</span></div></label>
+        <div class="out big" id="rp-kor"></div>
+        <div class="btns"><button type="button" id="rp-kor-copy">복사</button></div>
+        <h3 style="margin-top:22px">평가 개요 문구 만들기</h3>
+        <div class="grid2">
+          <label class="f">의뢰인<div class="inp"><input id="rp-c" value="○○은행 ○○지점" style="font-family:var(--sans)" /></div></label>
+          <label class="f">평가 목적<div class="inp"><select id="rp-p"><option>담보</option><option>경매</option><option>매매 참고</option><option>소송</option><option>보상</option><option>일반거래(시가참고)</option></select></div></label>
+          <label class="f span2">대상물건 소재지<div class="inp"><input id="rp-addr" value="서울특별시 ○○구 ○○동 123-4" style="font-family:var(--sans)" /></div></label>
+          <label class="f">물건 종류<div class="inp"><input id="rp-k" value="토지 및 건물" style="font-family:var(--sans)" /></div></label>
+          <label class="f">기준시점<div class="inp"><input id="rp-base" type="date" value="2026-11-20" /></div></label>
+          <label class="f">조사 시작<div class="inp"><input id="rp-s1" type="date" value="2026-11-18" /></div></label>
+          <label class="f">조사 종료<div class="inp"><input id="rp-s2" type="date" value="2026-11-20" /></div></label>
+          <label class="f">작성일<div class="inp"><input id="rp-w" type="date" value="2026-11-24" /></div></label>
+          <label class="f">평가 방법<div class="inp"><input id="rp-m" value="공시지가기준법, 거래사례비교법" style="font-family:var(--sans)" /></div></label>
+        </div>
+        <div class="out" id="rp-txt"></div>
+        <div class="btns"><button type="button" id="rp-txt-copy">문구 복사</button></div>
+        <p class="note" id="rp-warn"></p>
+      </div>
+      <div class="card">
+        <h3>기재사항 점검</h3>
+        <div id="rp-c1"></div>
+        <p class="note">「감정평가에 관한 규칙」 제13조 제2항(기재사항 13개), 제3항(산출근거에 넣을 내용), 제4항(표지 제목)을 원문 순서대로 옮겼습니다. 해당 없는 항목은 체크하고 넘어가세요.</p>
+        <h3 style="margin-top:20px">발송 전 점검</h3>
+        <div id="rp-c2"></div>
+        <div class="btns"><button type="button" id="rp-reset">체크 모두 해제</button></div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { $ } from '../../lib/ui';
+  import { copyText } from '../../lib/ui';
+  import { num } from '../../lib/format';
+  import { krDate } from '../../lib/date';
+  import { korWon } from '../../lib/korean-number';
+  import { store } from '../../store/local';
+  import { getCurrentCase, caseAddress } from '../../lib/case-store';
+  import reportItems from '../../data/report-items.json' with { type: 'json' };
+
+  const RC1: string[] = [...reportItems.required, ...reportItems.ifApplicable];
+  const RC2: string[] = reportItems.preSendChecklist;
+
+  function esc(s: unknown): string {
+    return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
+  }
+
+  let rpChk: Record<string, boolean> = store.get('rpchk') || {};
+  function drawChk(id: string, list: string[], key: string) {
+    ($(id) as HTMLElement).innerHTML = list.map((s, i) => `<label class="chk"><input type="checkbox" data-rk="${key}${i}" ${rpChk[key + i] ? 'checked' : ''} /><span>${esc(s)}</span></label>`).join('');
+  }
+  function drawRpChk() {
+    drawChk('#rp-c1', RC1, 'a');
+    drawChk('#rp-c2', RC2, 'b');
+  }
+  ($('#t-report') as HTMLElement).addEventListener('change', (e) => {
+    const k = (e.target as HTMLElement).getAttribute('data-rk');
+    if (k) {
+      rpChk[k] = (e.target as HTMLInputElement).checked;
+      store.set('rpchk', rpChk);
+    }
+  });
+  $('#rp-reset')?.addEventListener('click', () => {
+    rpChk = {};
+    store.set('rpchk', rpChk);
+    drawRpChk();
+  });
+
+  function calc() {
+    ($('#rp-kor') as HTMLElement).textContent = korWon(num(($('#rp-amt') as HTMLInputElement).value));
+    const g = (k: string) => ($('#' + k) as HTMLInputElement).value;
+    ($('#rp-txt') as HTMLElement).textContent = `본 감정평가는 ${g('rp-c') || '○○'}의 의뢰에 따라 ${g('rp-p')} 목적으로, ${g('rp-addr') || '○○'} 소재 ${g('rp-k') || '○○'}에 대하여 기준시점 ${krDate(g('rp-base'))} 현재의 가액을 산정한 것입니다. 실지조사는 ${krDate(g('rp-s1'))}부터 ${krDate(g('rp-s2'))}까지 실시하였으며, 감정평가서 작성일은 ${krDate(g('rp-w'))}입니다. 감정평가방법은 ${g('rp-m') || '○○'}을(를) 적용하였습니다.`;
+    const b = g('rp-base');
+    const s1 = g('rp-s1');
+    const s2 = g('rp-s2');
+    const w = g('rp-w');
+    const warn: string[] = [];
+    if (s1 && s2 && s1 > s2) warn.push('조사 시작일이 종료일보다 늦습니다.');
+    if (s2 && w && s2 > w) warn.push('작성일이 조사 종료일보다 빠릅니다.');
+    if (b && w && b > w) warn.push('기준시점이 작성일보다 늦습니다. 소급·기한부 평가가 아니라면 확인하세요.');
+    const warnEl = $('#rp-warn') as HTMLElement;
+    warnEl.textContent = warn.join(' ');
+    warnEl.style.color = warn.length ? 'var(--stamp)' : '';
+  }
+  document.querySelectorAll('#t-report input, #t-report select').forEach((el) => {
+    if (!(el as HTMLElement).dataset.rk) el.addEventListener('input', calc);
+  });
+  $('#rp-kor-copy')?.addEventListener('click', () => copyText(($('#rp-kor') as HTMLElement).textContent || ''));
+  $('#rp-txt-copy')?.addEventListener('click', () => copyText(($('#rp-txt') as HTMLElement).textContent || ''));
+
+  // 명세표에서 "평가서 도우미로 보내기"로 넘어온 합계가 있으면 한 번만 반영한다.
+  const pushed = store.get<number>('reportAmount');
+  if (pushed != null && isFinite(pushed)) {
+    ($('#rp-amt') as HTMLInputElement).value = pushed.toLocaleString('ko-KR');
+    store.remove('reportAmount');
+  }
+
+  // 작업 중인 건 정보를 채워 넣는다(건 정보 화면에서 적은 내용).
+  const cur = getCurrentCase();
+  if (cur) {
+    const addr = caseAddress(cur);
+    if (cur.c) ($('#rp-c') as HTMLInputElement).value = cur.c;
+    if (addr) ($('#rp-addr') as HTMLInputElement).value = addr;
+    if (cur.k) ($('#rp-k') as HTMLInputElement).value = cur.k;
+    if (cur.base) ($('#rp-base') as HTMLInputElement).value = cur.base;
+    if (cur.s1) ($('#rp-s1') as HTMLInputElement).value = cur.s1;
+    if (cur.s2) ($('#rp-s2') as HTMLInputElement).value = cur.s2;
+    if (cur.wd) ($('#rp-w') as HTMLInputElement).value = cur.wd;
+    if (!pushed && cur.val) ($('#rp-amt') as HTMLInputElement).value = cur.val;
+    if (cur.p) {
+      const opt = Array.from(($('#rp-p') as HTMLSelectElement).options).find((o) => cur.p && cur.p.includes(o.value.slice(0, 2)));
+      if (opt) ($('#rp-p') as HTMLSelectElement).value = opt.value;
+    }
+  }
+
+  drawRpChk();
+  calc();
+</script>
